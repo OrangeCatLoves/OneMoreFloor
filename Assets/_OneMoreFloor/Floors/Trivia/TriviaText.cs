@@ -16,8 +16,6 @@ namespace OneMoreFloor.Floors.Trivia
         public const string WaitingForTeam = "waiting_for_team";
         public const string EveryoneReady = "everyone_ready";
         public const string Ready = "ready";
-        public const string PressE = "press_e";
-        public const string PodiumTaken = "podium_taken";
         public const string StepOut = "step_out";
         public const string Choose = "choose";
         public const string VotesOne = "votes_one";
@@ -27,7 +25,6 @@ namespace OneMoreFloor.Floors.Trivia
         public const string OutcomeNobody = "outcome_nobody";
         public const string OutcomeTieAgain = "outcome_tie_again";
         public const string OutcomeTieCosts = "outcome_tie_costs";
-        public const string HeartsLost = "hearts_lost";
         public const string PodiumFree = "podium_free";
         public const string PodiumPlayer = "podium_player";
         public const string YourAnswer = "your_answer";

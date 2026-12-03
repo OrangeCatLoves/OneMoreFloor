@@ -1,0 +1,2 @@
+# Sound effects stay in ordinary Git: they are small, and the remote LFS budget is limited (owner, 4 Dec 2026).
+*.ogg -filter -diff -merge -text

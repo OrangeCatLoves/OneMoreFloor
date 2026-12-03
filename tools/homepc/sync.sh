@@ -5,8 +5,8 @@
 # Exception: a .meta file that Unity on the home PC created for an asset this laptop also has is copied
 # back here instead of deleted, so the asset keeps its ID on both machines.
 # Anything else built on the home PC must be fetched with tools/homepc/pull.sh before the next sync.
-# As a safety net, files made on the home PC since the last sync are kept (and listed), not deleted;
-# --discard-pc-changes deletes them too.
+# As a safety net, files made or changed on the home PC since the last sync are kept (and listed), not deleted
+# or overwritten; --discard-pc-changes deletes them, or overwrites them with this laptop's copies.
 #
 # Usage, from the project root in Git Bash:  tools/homepc/sync.sh [--discard-pc-changes]
 # Needs the "homepc" host in ~/.ssh/config (see docs/PROJECT_CONTEXT.md, section 11).
@@ -25,8 +25,9 @@ trap 'rm -rf "$work"' EXIT
 # Without this check, an unreachable home PC would look like "every file is new".
 ensure_homepc_reachable
 
-list_local_files "${SYNC_DIRS[@]}" | LC_ALL=C sort > "$work/local.txt"
-list_remote_files "${SYNC_DIRS[@]}" | LC_ALL=C sort > "$work/remote.txt"
+# Python's bytecode caches (Blender makes them on each machine; Git ignores them) aren't synced.
+list_local_files "${SYNC_DIRS[@]}" | grep -v '/__pycache__/' | LC_ALL=C sort > "$work/local.txt" || true
+list_remote_files "${SYNC_DIRS[@]}" | grep -v '/__pycache__/' | LC_ALL=C sort > "$work/remote.txt" || true
 
 # Files that are new or different here, and files that exist only on the home PC.
 LC_ALL=C comm -23 "$work/local.txt" "$work/remote.txt" | cut -f1 > "$work/send.txt"
@@ -43,6 +44,18 @@ last_sync="${last_sync:-0}"
 # and listed, so they aren't lost. Pull them back with tools/homepc/pull.sh, or delete them with
 # --discard-pc-changes.
 : > "$work/fetch.txt"; : > "$work/delete.txt"; : > "$work/kept.txt"
+
+# Files changed on the home PC since the last sync (e.g. a setup step or a bake there, not pulled back yet)
+# aren't overwritten with this laptop's older copies: they're kept and listed too. Comparing against the
+# PC's own clock (its last-sync mark), not this laptop's.
+if [ "$discard" -eq 0 ] && [ "$last_sync" -gt 0 ]; then
+    : > "$work/send-checked.txt"
+    awk -F'	' -v last="$last_sync" -v kept="$work/kept.txt" -v send="$work/send-checked.txt" '
+        FILENAME == ARGV[1] { changed[$1] = ($3 + 0 > last + 0); next }
+        { if (changed[$0]) print >> kept; else print >> send }' "$work/remote.txt" "$work/send.txt"
+    mv "$work/send-checked.txt" "$work/send.txt"
+fi
+
 while IFS= read -r path; do
     if [[ "$path" == *.meta ]] && grep -qxF "${path%.meta}" "$work/local-paths.txt"; then
         echo "$path" >> "$work/fetch.txt"
@@ -75,13 +88,17 @@ if [ "$delete_count" -gt 0 ]; then
     } | run_remote_powershell > /dev/null
 fi
 
-echo "Set-Content -LiteralPath '$SYNC_MARKER' -Value (Get-Date -Format o)" | run_remote_powershell > /dev/null
+kept_count=$(wc -l < "$work/kept.txt")
+# The "last sync" mark moves on only when nothing was kept: kept files stay protected on later syncs too,
+# until they are pulled back or discarded with --discard-pc-changes.
+if [ "$kept_count" -eq 0 ]; then
+    echo "Set-Content -LiteralPath '$SYNC_MARKER' -Value (Get-Date -Format o)" | run_remote_powershell > /dev/null
+fi
 
 echo "Sent $send_count file(s), removed $delete_count file(s) on $HOST:$REMOTE_DIR; copied back $fetch_count .meta file(s) Unity made there."
-kept_count=$(wc -l < "$work/kept.txt")
 if [ "$kept_count" -gt 0 ]; then
-    echo "Kept $kept_count file(s) made on the home PC since the last sync, which this laptop doesn't have yet:"
+    echo "Kept $kept_count file(s) made or changed on the home PC since the last sync, which this laptop doesn't have yet:"
     sed 's/^/  /' "$work/kept.txt" | head -20
     [ "$kept_count" -gt 20 ] && echo "  ... and $((kept_count - 20)) more"
-    echo "Bring them here with tools/homepc/pull.sh <paths>, or delete them there with tools/homepc/sync.sh --discard-pc-changes."
+    echo "Bring them here with tools/homepc/pull.sh <paths>, or replace them there with tools/homepc/sync.sh --discard-pc-changes."
 fi

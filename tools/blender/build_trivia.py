@@ -73,6 +73,29 @@ def pedestal(x,y,z=0):
     o=join_objects(list(set(bpy.data.objects)-start),'SM_Trivia_FlowerUrn');origin_bottom(o)
     collider('Trivia_Plinth',(x,y,z+.57),(.85,.85,1.14))
 
+def _ellipse(cx,cy,rx,ry,turn,n=28):
+    c,s=math.cos(turn),math.sin(turn)
+    return [(cx+rx*math.cos(t)*c-ry*math.sin(t)*s,cy+rx*math.cos(t)*s+ry*math.sin(t)*c) for t in [i*math.tau/n for i in range(n)]]
+
+# The four answer symbols (owner, 4 Dec 2026: star, note, gem, crown), as filled outlines in a -1..1 square,
+# y up as the player sees the button, counter-clockwise; each part with its height above the button's top.
+# The same shapes are drawn on the screens by Assets/_OneMoreFloor/FloorSDK/AnswerIcons.cs: change both together.
+SYMBOLS={
+    'Star':[([((.92 if i%2==0 else .37)*math.cos(math.pi/2+i*math.pi/5),(.92 if i%2==0 else .37)*math.sin(math.pi/2+i*math.pi/5)) for i in range(10)],.008)],
+    'Note':[(_ellipse(-.26,-.5,.44,.32,math.radians(20)),.008),
+            ([(.03,-.5),(.17,-.5),(.17,.86),(.03,.86)],.006),
+            ([(.10,.86),(.10,.58),(.70,.12),(.70,.40)],.007)],
+    'Gem':[([(0,.95),(-.72,0),(0,-.95),(.72,0)],.008)],
+    'Crown':[([(-.82,-.6),(.82,-.6),(.92,.52),(.47,.06),(0,.76),(-.47,.06),(-.92,.52)],.008)],
+}
+
+def symbol_plate(name,outline,bottom,height):
+    # A flat plate: the outline as its top face, with upright sides; open underneath, where it sits in the button.
+    n=len(outline)
+    verts=[(px,py,bottom) for px,py in outline]+[(px,py,bottom+height) for px,py in outline]
+    faces=[tuple(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]
+    return mesh(name,verts,faces,'Symbol',True)
+
 def podium(index,x,y,z):
     start=set(bpy.data.objects);tag=f'{index:02}'
     base=box('SM_Trivia_PodiumBase',(x,y,z+.08),(1.36,.92,.16),'Gold',.065)
@@ -85,7 +108,8 @@ def podium(index,x,y,z):
             for v in crest.data.vertices:v.co.y=2*(y+side*.445)-v.co.y
             for face in crest.data.polygons:face.flip()
         for xx in [-.61,.61]:
-            cylinder('SM_Trivia_PodiumColumn',(x+xx,y+side*.405,z+.51),.065,.71,'Bulb',12)
+            # .704, not .71: the column's caps end 3 mm inside the end collars instead of in their planes (z-fighting).
+            cylinder('SM_Trivia_PodiumColumn',(x+xx,y+side*.405,z+.51),.065,.704,'Bulb',12)
             for zz in [.18,.52,.84]:cylinder('SM_Trivia_PodiumCollar',(x+xx,y+side*.405,z+zz),.085,.05,'Gold',12)
     box('SM_Trivia_PodiumDeskRim',(x,y,z+.96),(1.46,1.02,.16),'Gold',.07)
     box('SM_Trivia_PodiumDesk',(x,y,z+1.045),(1.33,.91,.045),'Walnut',.035)
@@ -111,17 +135,15 @@ def podium(index,x,y,z):
     dynamic=[screen]
     deck_start=set(bpy.data.objects)
     box('SM_Trivia_ButtonDeck',(x,y-.275,z+1.055),(1.02,.70,.045),'Gold',.025)
-    for k,(dx,dy,col,symbol) in enumerate([(-.21,-.12,'Red','Circle'),(.21,-.12,'Blue','Square'),(-.21,-.43,'Yellow','Cross'),(.21,-.43,'Green','Triangle')]):
+    for k,(dx,dy,col,symbol) in enumerate([(-.21,-.12,'Ruby','Star'),(.21,-.12,'Sapphire','Note'),(-.21,-.43,'Emerald','Gem'),(.21,-.43,'Amber','Crown')]):
         bx=x+dx;by=y+dy
         box('SM_Trivia_ButtonBezel',(bx,by,z+1.09),(.39,.28,.055),'Gold',.035)
         begin=set(bpy.data.objects)
         button=box('SM_Trivia_Button',(bx,by,z+1.13),(.33,.235,.06),col,.025)
-        zz=z+1.164
-        if symbol=='Circle':tube('SM_Trivia_Symbol',[(bx+.067*math.sin(i*math.tau/24),by+.067*math.cos(i*math.tau/24),zz) for i in range(24)],.009,'Symbol',True)
-        elif symbol=='Square':tube('SM_Trivia_Symbol',[(bx-.066,by-.066,zz),(bx+.066,by-.066,zz),(bx+.066,by+.066,zz),(bx-.066,by+.066,zz)],.009,'Symbol',True)
-        elif symbol=='Triangle':tube('SM_Trivia_Symbol',[(bx-.08,by-.06,zz),(bx+.08,by-.06,zz),(bx,by+.07,zz)],.009,'Symbol',True)
-        else:
-            for s in [-1,1]:tube('SM_Trivia_Symbol',[(bx-.063,by-s*.063,zz),(bx+.063,by+s*.063,zz)],.012,'Symbol')
+        # Raised from 2 mm inside the button's top (z+1.16); parts of one symbol stand at different heights,
+        # so where they overlap no two tops share a plane (z-fighting).
+        for part,(outline,height) in enumerate(SYMBOLS[symbol]):
+            symbol_plate(f'SM_Trivia_Symbol_{part}',[(bx+.085*px,by+.085*py) for px,py in outline],z+1.158,height)
         btn=join_objects(list(set(bpy.data.objects)-begin),f'SM_Trivia_Podium_{tag}_Button_{symbol}');origin_bottom(btn);dynamic.append(btn)
     # Lift the back of the button deck toward the monitor. Buttons remain
     # separate, with their press direction recorded for the importer.
@@ -316,8 +338,8 @@ def screen_and_arch():
         for i in range(8):scrollwork(sx*(1.6+i*.95),3.77,9.05,.16,sx)
     # Truss triangulation and scalloped bunting.
     for z in [8.05,8.45]:tube('SM_Trivia_Truss',[(-9,3.8,z),(9,3.8,z)],.035,'BlackMetal')
-    for i in range(36):
-        x=-9+i*.5;tube('SM_Trivia_TrussBrace',[(x,3.8,8.05),(x+.25,3.8,8.45),(x+.5,3.8,8.05)],.02,'GoldDark',sides=5)
+    # One continuous zigzag: separate V's overlapped at their shared feet with faces in one plane (z-fighting).
+    tube('SM_Trivia_TrussBrace',[(-9+k*.25,3.8,8.05 if k%2==0 else 8.45) for k in range(73)],.02,'GoldDark',sides=5)
     rope=[(-9+18*i/100,3.6,8.5-.7*math.sin(i*math.pi/100)**2) for i in range(101)]
     tube('SM_Trivia_BuntingCord',rope,.018,'Gold')
     for i in range(22):
@@ -355,9 +377,11 @@ def seat_template(distant=False):
                 if modifier.type=='BEVEL':modifier.segments=1
     o=join_objects(parts,'SM_Trivia_Seat_PrototypeFar' if distant else 'SM_Trivia_Seat_Prototype');origin_bottom(o);return o
 
-def rail(points,z,base=None):
+def rail(points,z,base=None,bottom=.025):
+    # bottom: the lower tube's radius. Rails meeting at a corner use different ones, so the tubes' flat
+    # undersides don't lie in one plane where they overlap (z-fighting).
     tube('SM_Trivia_Handrail',[(x,y,z) for x,y in points],.055,'Gold',sides=8)
-    tube('SM_Trivia_HandrailBottom',[(x,y,z-.72) for x,y in points],.025,'Gold',sides=6)
+    tube('SM_Trivia_HandrailBottom',[(x,y,z-.72) for x,y in points],bottom,'Gold',sides=6)
     if base is None:base=0 if z<2 else z-.85
     for x,y in points[::max(1,len(points)//18)]:
         cylinder('SM_Trivia_Baluster',(x,y,(z+base)/2),.025,z-base,'Gold',8)
@@ -388,7 +412,8 @@ def theatre_box(x,y):
     for side in [-1,1]:
         curtain('SM_Trivia_BoxUpperDrape',x+side*.86-.22,x+side*.86+.22,y-.08,4.55,7.2,pull=.16)
     for zz in [1.15,3.80,4.0,7.35,7.5,7.65]:
-        box('SM_Trivia_BoxLayeredCornice',(x,y-.15,zz),(2.85+(zz%1)*.12,1,.09),'Ivory' if zz==7.5 else 'Gold',.02)
+        # Same front as before; the back stops 2 cm short of the pilasters' backs (it lay in their plane).
+        box('SM_Trivia_BoxLayeredCornice',(x,y-.16,zz),(2.85+(zz%1)*.12,.98,.09),'Ivory' if zz==7.5 else 'Gold',.02)
     arch=[(x+1.07*math.cos(i*math.pi/32),y-.42,6.15+1.15*math.sin(i*math.pi/32)) for i in range(33)]
     for dz,r in [(0,.08),(.13,.035)]:tube('SM_Trivia_BoxArch',[(a,b,c+dz) for a,b,c in arch],r,'Gold',sides=8)
     for i in range(15):
@@ -422,15 +447,18 @@ def hall():
             collider('Trivia_SideWall',(x,-10,height/2),(wall,32,height))
     box('SM_Trivia_RearWall',(0,-26,height/2),(29,wall,height),'BurgundyWood')
     collider('Trivia_RearWall',(0,-26,height/2),(29,wall,height))
-    box('SM_Trivia_BackWall',(0,5.5,height/2),(29,wall,height),'VelvetRed')
+    box('SM_Trivia_BackWall',(0,5.5,height/2),(28.8,wall,height),'VelvetRed')   # ends at the side walls' inner faces
     collider('Trivia_BackWall',(0,5.5,height/2),(29,wall,height))
     box('SM_Trivia_Ceiling',(0,-10,height+.15),(29,32,.3),'VelvetSeat')
     collider('Trivia_Ceiling',(0,-10,height+.15),(29,32,.3))
     for yy in [-22,-14,-6,2]:
-        box('SM_Trivia_CeilingBeam',(0,yy,height-.1),(29,.18,.20),'GoldDark',.025)
+        # Same 0.2 m drop below the ceiling, but the top runs 0.095 m up into the ceiling slab instead of
+        # lying in the plane of the wall tops, and the ends stop 5 cm inside the slab's edges, in the side
+        # walls (z-fighting). Round three's cross beams stop 1 cm higher.
+        box('SM_Trivia_CeilingBeam',(0,yy,height-.0525),(28.9,.18,.295),'GoldDark',.025)
     # Downstage side wing fronts, carrying lift and theatre boxes.
     for x in [-12.4,12.4]:
-        box('SM_Trivia_WingWall',(x,3.2,4.7),(4.1,.35,9.4),'Walnut')
+        box('SM_Trivia_WingWall',(x,3.2,4.699),(4.1,.35,9.402),'Walnut')   # bottom 2 mm under the floor (z-fighting)
         for dx in [-1.8,-1.4,-1,-.6,-.2,.2,.6,1,1.4,1.8]:box('SM_Trivia_WingWallBead',(x+dx,3.00,4.7),(.018,.035,9.2),'GoldDark')
         theatre_box(x,2.8)
     # Balcony horseshoe: back arc continues as side balconies.

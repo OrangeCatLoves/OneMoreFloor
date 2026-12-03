@@ -28,6 +28,8 @@ namespace OneMoreFloor.EditorTools
         private const string QuestionsPath = "Assets/_OneMoreFloor/Floors/Trivia/Data/TriviaQuestions.json";
         private const string TriviaFloorPrefabPath = "Assets/_OneMoreFloor/Floors/Trivia/TriviaFloor.prefab";
         private const string RunManagerPrefabPath = "Assets/_OneMoreFloor/Game/Run/RunManager.prefab";
+        private const string RunSoundsPath = "Assets/_OneMoreFloor/Data/RunSounds.asset";
+        private const string HeartLostClipPath = "Assets/_OneMoreFloor/Audio/SFX_HeartLost.ogg";
 
         [MenuItem("OneMoreFloor/Setup/Run and Trivia Floor")]
         public static void Run()
@@ -58,9 +60,17 @@ namespace OneMoreFloor.EditorTools
             Set(trivia, "settings", p => p.objectReferenceValue = settings);
             Set(trivia, "roomScene", p => p.stringValue = TriviaRoomScene);
 
+            RunSounds sounds = LoadOrCreate<RunSounds>(RunSoundsPath);
+            Set(sounds, "heartLost", p =>
+            {
+                if (p.objectReferenceValue == null)
+                    p.objectReferenceValue = Load<AudioClip>(HeartLostClipPath);
+            });
+
             GameObject runPrefab = SavePrefab(RunManagerPrefabPath, "RunManager", true, go =>
             {
                 var run = go.AddComponent<RunManager>();
+                Set(run, "sounds", p => p.objectReferenceValue = sounds);
                 Set(run, "rules", p => p.objectReferenceValue = Load<GameRules>("Assets/_OneMoreFloor/Data/GameRules.asset"));
                 Set(run, "director", p => p.objectReferenceValue = Load<DirectorSettings>("Assets/_OneMoreFloor/Data/DirectorSettings.asset"));
                 Set(run, "floors", p =>

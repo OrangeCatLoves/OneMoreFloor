@@ -27,6 +27,9 @@ namespace OneMoreFloor.Game
         [SerializeField]
         private DirectorSettings director;
 
+        [SerializeField]
+        private RunSounds sounds;
+
         [SerializeField, Tooltip("The floors a run can pick from. Only Trivia exists so far.")]
         private FloorDefinition[] floors;
 
@@ -97,6 +100,8 @@ namespace OneMoreFloor.Game
                 new GameObject("RunHud").AddComponent<RunHud>();
             if (FindAnyObjectByType<LiftFloorSigns>() == null)
                 new GameObject("LiftFloorSigns").AddComponent<LiftFloorSigns>();
+            if (FindAnyObjectByType<RunAudio>() == null)
+                new GameObject("RunAudio").AddComponent<RunAudio>().Use(sounds);
         }
 
         public override void OnStartServer()

@@ -46,10 +46,12 @@ def build_materials(folder, size=2048, refresh=False):
       'PetalCream':((.85,.72,.49),0,.68,'leaf'),
       'PetalWhite':((.85,.83,.74),0,.66,'leaf'),
       'Bulb':((1,.82,.53),0,.22,'emission'),
-      'Red':((.7,.006,.015),.08,.22,'button'),
-      'Blue':((.005,.10,.75),.08,.22,'button'),
-      'Yellow':((.95,.5,.005),.08,.22,'button'),
-      'Green':((.004,.44,.04),.08,.22,'button'),
+      # Answer buttons in jewel tones (owner, 4 Dec 2026): the linear values of the screens' colours in
+      # Assets/_OneMoreFloor/FloorSDK/UiKit.cs (AnswerColours). Change both together.
+      'Ruby':((.448,.006,.040),.08,.22,'button'),
+      'Sapphire':((.008,.051,.448),.08,.22,'button'),
+      'Emerald':((.002,.234,.089),.08,.22,'button'),
+      'Amber':((.571,.147,.0015),.08,.22,'button'),
       'Symbol':((.9,.89,.68),0,.25,'emission'),
       # Round 3 (owner): every floor off the stage is carpeted. Deep burgundy pile with a small
       # gold-and-purple lattice, darker than the red star runner so the aisle still reads.

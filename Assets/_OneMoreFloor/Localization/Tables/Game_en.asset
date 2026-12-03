@@ -26,10 +26,6 @@ MonoBehaviour:
     m_Localized: Floor {0}
     m_Metadata:
       m_Items: []
-  - m_Id: 379506689
-    m_Localized: "\u2212{0} \u2665"
-    m_Metadata:
-      m_Items: []
   - m_Id: 379506690
     m_Localized: Floor cleared!
     m_Metadata:

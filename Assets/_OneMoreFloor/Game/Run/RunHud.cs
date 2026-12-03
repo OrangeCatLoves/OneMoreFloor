@@ -26,10 +26,7 @@ namespace OneMoreFloor.Game
         private TextMeshProUGUI _resultsTitle;
         private TextMeshProUGUI _resultsScore;
         private TextMeshProUGUI _playAgainLabel;
-        private TextMeshProUGUI _heartPop;
 
-        private RunManager _subscribed;
-        private float _heartPopUntil;
         private int _shownHearts = -1, _shownStarting = -1, _shownFloor = -1, _shownCleared = -1;
         private RunPhase _shownPhase = (RunPhase)(-1);
         private bool _heldByHud;
@@ -42,8 +39,6 @@ namespace OneMoreFloor.Game
             RectTransform corner = UiKit.Panel(_canvas.transform, "Status", new Vector2(0.015f, 0.9f), new Vector2(0.22f, 0.98f), UiKit.PanelColour);
             _hearts = UiKit.Label(corner, "Hearts", 44, TextAlignmentOptions.Left, UiKit.Ink, new Vector2(0f, 0f), new Vector2(0.6f, 1f), FontStyles.Bold);
             _floor = UiKit.Label(corner, "Floor", 34, TextAlignmentOptions.Right, UiKit.Gold, new Vector2(0.55f, 0f), new Vector2(1f, 1f));
-            // Beside the hearts, clear of floors' own panels below.
-            _heartPop = UiKit.Label(_canvas.transform, "HeartPop", 56, TextAlignmentOptions.Left, new Color(1f, 0.35f, 0.35f), new Vector2(0.23f, 0.9f), new Vector2(0.45f, 0.98f), FontStyles.Bold);
 
             _titleCard = UiKit.Panel(_canvas.transform, "TitleCard", new Vector2(0.2f, 0.38f), new Vector2(0.8f, 0.66f), UiKit.PanelColour);
             _titleName = UiKit.Label(_titleCard, "Name", 110, TextAlignmentOptions.Center, UiKit.Gold, new Vector2(0f, 0.42f), new Vector2(1f, 1f), FontStyles.Bold);
@@ -60,7 +55,6 @@ namespace OneMoreFloor.Game
             _titleCard.gameObject.SetActive(false);
             _banner.gameObject.SetActive(false);
             _results.gameObject.SetActive(false);
-            _heartPop.text = string.Empty;
         }
 
         private void Update()
@@ -69,14 +63,6 @@ namespace OneMoreFloor.Game
             _canvas.enabled = run != null;
             if (run == null)
                 return;
-
-            if (_subscribed != run)
-            {
-                if (_subscribed != null)
-                    _subscribed.HeartsLost -= OnHeartsLost;
-                run.HeartsLost += OnHeartsLost;
-                _subscribed = run;
-            }
 
             if (run.Hearts != _shownHearts || run.StartingHearts != _shownStarting)
             {
@@ -91,9 +77,6 @@ namespace OneMoreFloor.Game
             }
             if (run.Phase != _shownPhase || run.FloorsCleared != _shownCleared)
                 ShowPhase(run);
-
-            if (Time.time > _heartPopUntil)
-                _heartPop.text = string.Empty;
         }
 
         private void ShowPhase(RunManager run)
@@ -147,18 +130,6 @@ namespace OneMoreFloor.Game
         {
             if (RunManager.Instance != null)
                 RunManager.Instance.ServerPlayAgain();
-        }
-
-        private void OnHeartsLost(int amount, string reason)
-        {
-            _heartPop.text = UiText.Get(Table, "hearts_lost", amount);
-            _heartPopUntil = Time.time + 1.6f;
-        }
-
-        private void OnDestroy()
-        {
-            if (_subscribed != null)
-                _subscribed.HeartsLost -= OnHeartsLost;
         }
     }
 }

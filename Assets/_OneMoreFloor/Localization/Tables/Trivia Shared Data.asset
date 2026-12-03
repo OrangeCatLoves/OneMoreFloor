@@ -51,14 +51,6 @@ MonoBehaviour:
     m_Key: ready
     m_Metadata:
       m_Items: []
-  - m_Id: 450809864
-    m_Key: press_e
-    m_Metadata:
-      m_Items: []
-  - m_Id: 450809865
-    m_Key: podium_taken
-    m_Metadata:
-      m_Items: []
   - m_Id: 450809866
     m_Key: step_out
     m_Metadata:
@@ -93,10 +85,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 450809874
     m_Key: outcome_tie_costs
-    m_Metadata:
-      m_Items: []
-  - m_Id: 450809875
-    m_Key: hearts_lost
     m_Metadata:
       m_Items: []
   - m_Id: 450809876

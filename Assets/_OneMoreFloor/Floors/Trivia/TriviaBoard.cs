@@ -12,7 +12,7 @@ namespace OneMoreFloor.Floors.Trivia
         /// <summary>The player's own screen while in position: clickable answers.</summary>
         Hud,
 
-        /// <summary>The big screen behind the podiums and the players' TV (same content).</summary>
+        /// <summary>The big screen behind the podiums.</summary>
         Screen,
 
         /// <summary>A podium's small screen.</summary>
@@ -35,7 +35,6 @@ namespace OneMoreFloor.Floors.Trivia
         public int Correct = -1;
         public IReadOnlyList<int> Counts;
         public VoteOutcome Outcome;
-        public int HeartsLost;
 
         /// <summary>The answer to frame: the viewer's own vote (HUD), or this podium player's vote once revealed.</summary>
         public int Chosen = -1;
@@ -50,7 +49,7 @@ namespace OneMoreFloor.Floors.Trivia
 
     /// <summary>
     /// One display of the question, its four answers, the timer and the result, built in code for the HUD,
-    /// the room's big screen and TV, and the podium screens. All its text comes from the string tables.
+    /// the room's big screen and the podium screens. All its text comes from the string tables.
     /// </summary>
     public sealed class TriviaBoard
     {
@@ -172,7 +171,7 @@ namespace OneMoreFloor.Floors.Trivia
                 string number = TriviaText.Get(TriviaText.QuestionOf, view.Number, view.Count);
                 if (view.AskedAgain)
                     number += "  •  " + TriviaText.Get(TriviaText.AskedAgain);
-                _header.text = revealing && _style != BoardStyle.Hud ? Result(view) : number;
+                _header.text = revealing && _style != BoardStyle.Hud ? TriviaText.Outcome(view.Outcome) : number;
                 _header.color = Scale(revealing && _style != BoardStyle.Hud ? ResultColour(view) : UiKit.Gold);
                 _question.text = view.Question;
                 for (int i = 0; i < _cells.Length; i++)
@@ -184,7 +183,7 @@ namespace OneMoreFloor.Floors.Trivia
                 _banner.gameObject.SetActive(revealing);
                 if (revealing)
                 {
-                    _bannerText.text = Result(view);
+                    _bannerText.text = TriviaText.Outcome(view.Outcome);
                     _bannerText.color = ResultColour(view);
                 }
             }
@@ -192,14 +191,6 @@ namespace OneMoreFloor.Floors.Trivia
             (_messageBack != null ? _messageBack.gameObject : _message.gameObject).SetActive(!asking);
             if (!asking)
                 _message.text = Message(view);
-        }
-
-        private static string Result(BoardView view)
-        {
-            string text = TriviaText.Outcome(view.Outcome);
-            if (view.HeartsLost > 0)
-                text += "  " + TriviaText.Get(TriviaText.HeartsLost, view.HeartsLost);
-            return text;
         }
 
         private static Color ResultColour(BoardView view) =>
@@ -253,12 +244,13 @@ namespace OneMoreFloor.Floors.Trivia
             cell.Frame = UiKit.Frame(cell.Panel, Scale(UiKit.Gold), hud ? 6f : podium ? 10f : 14f);
             cell.Frame.enabled = false;
 
-            // The podium button's shape (and, on the HUD, its key) on a darker square at the left.
+            // The podium button's symbol (and, on the HUD, its key) on a darker square at the left.
             float size = hud ? 44 : podium ? 54 : 78;
             RectTransform badge = UiKit.Panel(rect, "Shape", Vector2.zero, new Vector2(0.15f, 1f), Scale(new Color(0f, 0f, 0f, 0.28f)));
             badge.GetComponent<Image>().raycastTarget = false;
-            TextMeshProUGUI shape = UiKit.Label(badge, "Symbol", size * 1.1f, TextAlignmentOptions.Center, Scale(UiKit.Ink), Vector2.zero, Vector2.one, FontStyles.Bold);
-            shape.text = hud ? "<size=55%>" + (index + 1) + "</size>\n" + UiKit.AnswerShapes[index] : UiKit.AnswerShapes[index];
+            UiKit.Icon(badge, "Symbol", AnswerIcons.Get(index), Scale(UiKit.Ink), new Vector2(0.5f, hud ? 0.34f : 0.5f), size * 0.9f);
+            if (hud)
+                UiKit.Label(badge, "Key", size * 0.6f, TextAlignmentOptions.Center, Scale(UiKit.Ink), new Vector2(0f, 0.56f), Vector2.one, FontStyles.Bold).text = (index + 1).ToString();
 
             cell.Text = UiKit.Label(rect, "Text", size, TextAlignmentOptions.Left, Scale(UiKit.Ink), new Vector2(0.17f, 0f), new Vector2(0.8f, 1f), FontStyles.Bold);
             cell.Votes = UiKit.Label(rect, "Votes", size * 0.6f, TextAlignmentOptions.Right, Scale(UiKit.Ink), new Vector2(0.72f, 0f), new Vector2(1f, 0.5f), FontStyles.Bold);
@@ -289,7 +281,7 @@ namespace OneMoreFloor.Floors.Trivia
         {
             BoardView s = _shown;
             if (s.Active != view.Active || s.Stage != view.Stage || s.Round != view.Round || s.Number != view.Number || s.Count != view.Count
-                || s.AskedAgain != view.AskedAgain || s.Correct != view.Correct || s.Outcome != view.Outcome || s.HeartsLost != view.HeartsLost
+                || s.AskedAgain != view.AskedAgain || s.Correct != view.Correct || s.Outcome != view.Outcome
                 || s.Chosen != view.Chosen || s.InPosition != view.InPosition || s.Players != view.Players
                 || s.EveryoneInPosition != view.EveryoneInPosition || s.PodiumPlayer != view.PodiumPlayer || s.Question != view.Question)
                 return false;
@@ -314,7 +306,6 @@ namespace OneMoreFloor.Floors.Trivia
             s.AskedAgain = view.AskedAgain;
             s.Correct = view.Correct;
             s.Outcome = view.Outcome;
-            s.HeartsLost = view.HeartsLost;
             s.Chosen = view.Chosen;
             s.InPosition = view.InPosition;
             s.Players = view.Players;

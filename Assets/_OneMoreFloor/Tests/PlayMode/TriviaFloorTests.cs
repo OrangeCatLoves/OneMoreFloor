@@ -103,6 +103,10 @@ namespace OneMoreFloor.Tests.PlayMode
 
             Assert.That(run.FloorsCleared, Is.EqualTo(1));
             Assert.That(run.Hearts, Is.EqualTo(run.StartingHearts - 1));
+            // Owner, 4 Dec 2026: a lost heart is marked by a sound, not by "-1" on screen.
+            RunAudio audio = Object.FindAnyObjectByType<RunAudio>();
+            Assert.That(audio, Is.Not.Null, "The run should add its sound player on each machine.");
+            Assert.That(audio.HeartSoundsPlayed, Is.EqualTo(1), "The heart-lost sound should play once for the one lost heart.");
         }
 
         // Owner, 27 Nov 2026: a question ends as soon as every player has voted, not when the time runs out.

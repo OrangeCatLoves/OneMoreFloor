@@ -54,14 +54,6 @@ MonoBehaviour:
     m_Localized: Ready
     m_Metadata:
       m_Items: []
-  - m_Id: 450809864
-    m_Localized: Press E to get into position
-    m_Metadata:
-      m_Items: []
-  - m_Id: 450809865
-    m_Localized: This podium is taken
-    m_Metadata:
-      m_Items: []
   - m_Id: 450809866
     m_Localized: 'E: step out'
     m_Metadata:
@@ -97,10 +89,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 450809874
     m_Localized: Another tie
-    m_Metadata:
-      m_Items: []
-  - m_Id: 450809875
-    m_Localized: "\u2212{0} \u2665"
     m_Metadata:
       m_Items: []
   - m_Id: 450809876

@@ -28,22 +28,22 @@ namespace OneMoreFloor.Floors.Trivia
 
     /// <summary>
     /// Finds Trivia's podiums and screens in the loaded room by their markers: MK_Objective_0n is where a
-    /// player stands at podium n and COL_Trivia_Podium_0n is its collider (from the art); MK_Screen_Podium_0n,
-    /// MK_Screen_Question (the big screen) and MK_Screen_Players (the players' TV) are made from the screen
-    /// meshes when the room's scene is built (TriviaReviewSceneBuilder.AddScreenMarkers): centre, forward out
-    /// of the screen, scale = width and height.
+    /// player stands at podium n, COL_Trivia_Podium_0n is its collider and MK_PodiumCameraAim is where the podium
+    /// camera looks (from the art); MK_Screen_Podium_0n and MK_Screen_Question (the big screen) are made from the
+    /// screen meshes when the room's scene is built (TriviaReviewSceneBuilder.AddScreenMarkers): centre, forward
+    /// out of the screen, scale = width and height.
     /// </summary>
     public sealed class TriviaRoom
     {
         public const int PodiumCount = 4;
 
-        private TriviaRoom(Vector3[] stands, float[] standYaw, ScreenSurface[] podiumScreens, ScreenSurface questionScreen, ScreenSurface playerScreen)
+        private TriviaRoom(Vector3[] stands, float[] standYaw, ScreenSurface[] podiumScreens, ScreenSurface questionScreen, Vector3 podiumCameraAim)
         {
             Stands = stands;
             StandYaw = standYaw;
             PodiumScreens = podiumScreens;
             QuestionScreen = questionScreen;
-            PlayerScreen = playerScreen;
+            PodiumCameraAim = podiumCameraAim;
         }
 
         /// <summary>Where a player stands at each podium (on the floor).</summary>
@@ -54,7 +54,9 @@ namespace OneMoreFloor.Floors.Trivia
 
         public ScreenSurface[] PodiumScreens { get; }
         public ScreenSurface QuestionScreen { get; }
-        public ScreenSurface PlayerScreen { get; }
+
+        /// <summary>The point at the stage front the podium camera looks towards, past the player's podium screen.</summary>
+        public Vector3 PodiumCameraAim { get; }
 
         public static TriviaRoom Find()
         {
@@ -74,7 +76,7 @@ namespace OneMoreFloor.Floors.Trivia
                 podiumScreens[i] = Surface(Required("MK_Screen_Podium_" + number));
             }
 
-            return new TriviaRoom(stands, yaw, podiumScreens, Surface(Required("MK_Screen_Question")), Surface(Required("MK_Screen_Players")));
+            return new TriviaRoom(stands, yaw, podiumScreens, Surface(Required("MK_Screen_Question")), Required("MK_PodiumCameraAim").transform.position);
         }
 
         /// <summary>The podium whose stand is closest to a position, within reach (flat distance), or -1.</summary>

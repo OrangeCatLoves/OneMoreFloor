@@ -213,6 +213,7 @@ namespace OneMoreFloor.Game
                 _motor.Tick(new MoveCommand(Vector2.zero, false, _yaw, Zoom.IsFirstPerson), Time.deltaTime);
                 playerAnimator.Apply(_motor, Time.deltaTime);
                 SmoothSteps(Time.deltaTime);
+                AimCamera();
                 UpdateCamera(Time.deltaTime);
                 return;
             }
@@ -234,6 +235,7 @@ namespace OneMoreFloor.Game
             playerAnimator.Apply(_motor, Time.deltaTime);
 
             SmoothSteps(Time.deltaTime);
+            AimCamera();
             UpdateCamera(Time.deltaTime);
         }
 
@@ -292,6 +294,15 @@ namespace OneMoreFloor.Game
             Vector2 lookInput = _look.ReadValue<Vector2>() * cameraSettings.LookSensitivity;
             _yaw = Mathf.Repeat(_yaw + lookInput.x, 360f);
             _pitch = Mathf.Clamp(_pitch - lookInput.y, cameraSettings.LookUpLimit, cameraSettings.LookDownLimit);
+        }
+
+        // The camera follows the target's rotation. The target is a child of the body, so it must be aimed
+        // after the body has moved and turned this frame: aimed before, the body's turn carried it along and
+        // the view overshot or swung by up to a whole frame's turn (12 degrees at 720 degrees a second), then
+        // snapped back the next frame. That was the jitter when running and looking around (owner, 4 Dec 2026;
+        // MovementSceneTests measure it every frame).
+        private void AimCamera()
+        {
             cameraTarget.rotation = Quaternion.Euler(_pitch, _yaw, 0f);
         }
 

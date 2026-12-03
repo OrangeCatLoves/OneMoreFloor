@@ -8,9 +8,9 @@ Items marked *(default — confirm)* were filled in by Claude Code so the floor 
 Trivia - Time to put your knowledge to a test
 
 ## How it plays
-The lift door opens onto a game-show stage with a host and a cheering audience. The goal line plays and shows on each player's screen. The lift door is at the centre of the hall's back wall, facing the stage. Players walk down the centre aisle (a gentle ramp) and up the steps at either front corner of the stage to the 4 podiums, where they stand facing the audience. At a podium, a player presses **E** to get into position: the camera moves to the podium view and their screen shows the question, the options and the timer; **E** again steps out. Once every player is in position, a Ready button appears at the center of the screen, and the first click from any player starts the questions. Nothing starts until everyone is in position (owner, 27 Nov 2026).
+The lift door opens onto a game-show stage with a host and a cheering audience. The goal line plays and shows on each player's screen. The lift door is at the centre of the hall's back wall, facing the stage. Players walk down the centre aisle (a gentle ramp) and up the steps at either front corner of the stage to the 4 podiums, where they stand facing the audience. At a podium, a player presses **E** to get into position: the camera moves to the podium view and their screen shows the question, the options and the timer; **E** again steps out. No prompt shows on the player's screen: the big screen and the podium screens say how to get into position (owner, 4 Dec 2026). Once every player is in position, a Ready button appears at the center of the screen, and the first click from any player starts the questions. Nothing starts until everyone is in position (owner, 27 Nov 2026).
 
-Each question and its 4 answers show on the big screen behind the players, on the podium screens, and on one TV at the front of the stage that faces the players and shows the same content as the big screen. Each player votes with their podium's buttons: red circle, blue square, yellow X, green triangle (click an option, or press 1–4). Votes stay hidden until the question ends, and each player can change theirs until then. A question ends when every player has voted (a moment after the last vote) or when time runs out (owner, 27 Nov 2026). The team's final answer is the option with the most votes (2-1-1 counts).
+Each question and its 4 answers show on the big screen behind the players and on the podium screens. The players' TV at the front of the stage is gone (owner, 4 Dec 2026: unnecessary). Each player votes with their podium's buttons: ruby star, sapphire note, emerald gem, amber crown (owner, 4 Dec 2026; click an option, or press 1–4). Votes stay hidden until the question ends, and each player can change theirs until then. A question ends when every player has voted (a moment after the last vote) or when time runs out (owner, 27 Nov 2026). The team's final answer is the option with the most votes (2-1-1 counts).
 
 ## The vote
 - **Right answer:** the team moves onto the next question.
@@ -21,6 +21,7 @@ Each question and its 4 answers show on the big screen behind the players, on th
 - **Timer:** 30 seconds per question (owner, 27 Nov 2026), tuned by playing. The question ends early once every player has voted.
 - **Reveal:** after each vote, everyone's votes and the right answer show for about 3 seconds before the next question.
 - **No points:** Trivia only costs hearts; the run's score stays the number of floors cleared.
+- **Losing a heart** plays a sound for every player; no "−1" shows on screen (owner, 4 Dec 2026).
 
 ## Cleared when
 The team has gone through all the questions for its level.
@@ -48,7 +49,7 @@ Past level 3 it stays at 12 hard questions. The questions get harder per level (
 There's no difference between solo and multiplayer. A solo player's vote is the team's answer. All 4 podiums are there even with fewer players.
 
 ## Controls
-Keyboard and mouse. No typing. At a podium, a player presses E to get into position; the camera moves to a fixed view of the podium and the players' TV, and the player clicks an option or presses 1–4.
+Keyboard and mouse. No typing. At a podium, a player presses E to get into position; the camera moves to a fixed view over the podium towards the stage front, and the player clicks an option or presses 1–4.
 
 ## Size
 A stage big enough for 4 podiums and the host, in a hall with an audience around it. Tuned by playing.
@@ -60,11 +61,10 @@ A game-show stage with an audience watching, as if on a live television show (`a
 Drafted by Claude Code from the concept images. Change anything.
 - Room: curtains, balconies, stage lights and a gold lift door.
 - A big question screen with a lit frame. The white screen fills the whole frame, with no side panels.
-- One TV for the players, not too big, at the centre of the stage front.
-- 4 podiums, each with a small screen and 4 buttons, turned so the players face the audience.
+- 4 podiums, each with a small screen and 4 buttons (ruby star, sapphire note, emerald gem, amber crown), turned so the players face the audience.
 - A host in a purple jacket with a microphone, and an audience in rows of seats. The owner wants them to look realistic and to move and jump around as if it's real, like the image.
 - Effects: confetti and moving spotlights.
-- Sounds: applause, right and wrong answer stings, button presses, music.
+- Sounds: applause, right and wrong answer stings, button presses, music, and a heart-lost sound (in: Kenney's CC0 sax phrase, for the owner to approve by listening).
 - On-screen: the Ready button, the title card, the question and its answers, the timer.
 
 ## Later variants (not being built now)

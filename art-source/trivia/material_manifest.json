@@ -304,13 +304,13 @@
     "coat_weight": 0,
     "coat_roughness": 0.24
   },
-  "M_Trivia_Red": {
+  "M_Trivia_Ruby": {
     "maps": {
-      "BaseColor": "T_Trivia_Red_BaseColor.png",
-      "Normal": "T_Trivia_Red_Normal.png",
-      "MetallicSmoothness": "T_Trivia_Red_MetallicSmoothness.png",
-      "Roughness": "T_Trivia_Red_Roughness.png",
-      "Emission": "T_Trivia_Red_Emission.png"
+      "BaseColor": "T_Trivia_Ruby_BaseColor.png",
+      "Normal": "T_Trivia_Ruby_Normal.png",
+      "MetallicSmoothness": "T_Trivia_Ruby_MetallicSmoothness.png",
+      "Roughness": "T_Trivia_Ruby_Roughness.png",
+      "Emission": "T_Trivia_Ruby_Emission.png"
     },
     "metallic": 0.08,
     "roughness": 0.22,
@@ -320,13 +320,13 @@
     "coat_weight": 0,
     "coat_roughness": 0.24
   },
-  "M_Trivia_Blue": {
+  "M_Trivia_Sapphire": {
     "maps": {
-      "BaseColor": "T_Trivia_Blue_BaseColor.png",
-      "Normal": "T_Trivia_Blue_Normal.png",
-      "MetallicSmoothness": "T_Trivia_Blue_MetallicSmoothness.png",
-      "Roughness": "T_Trivia_Blue_Roughness.png",
-      "Emission": "T_Trivia_Blue_Emission.png"
+      "BaseColor": "T_Trivia_Sapphire_BaseColor.png",
+      "Normal": "T_Trivia_Sapphire_Normal.png",
+      "MetallicSmoothness": "T_Trivia_Sapphire_MetallicSmoothness.png",
+      "Roughness": "T_Trivia_Sapphire_Roughness.png",
+      "Emission": "T_Trivia_Sapphire_Emission.png"
     },
     "metallic": 0.08,
     "roughness": 0.22,
@@ -336,13 +336,13 @@
     "coat_weight": 0,
     "coat_roughness": 0.24
   },
-  "M_Trivia_Yellow": {
+  "M_Trivia_Emerald": {
     "maps": {
-      "BaseColor": "T_Trivia_Yellow_BaseColor.png",
-      "Normal": "T_Trivia_Yellow_Normal.png",
-      "MetallicSmoothness": "T_Trivia_Yellow_MetallicSmoothness.png",
-      "Roughness": "T_Trivia_Yellow_Roughness.png",
-      "Emission": "T_Trivia_Yellow_Emission.png"
+      "BaseColor": "T_Trivia_Emerald_BaseColor.png",
+      "Normal": "T_Trivia_Emerald_Normal.png",
+      "MetallicSmoothness": "T_Trivia_Emerald_MetallicSmoothness.png",
+      "Roughness": "T_Trivia_Emerald_Roughness.png",
+      "Emission": "T_Trivia_Emerald_Emission.png"
     },
     "metallic": 0.08,
     "roughness": 0.22,
@@ -352,13 +352,13 @@
     "coat_weight": 0,
     "coat_roughness": 0.24
   },
-  "M_Trivia_Green": {
+  "M_Trivia_Amber": {
     "maps": {
-      "BaseColor": "T_Trivia_Green_BaseColor.png",
-      "Normal": "T_Trivia_Green_Normal.png",
-      "MetallicSmoothness": "T_Trivia_Green_MetallicSmoothness.png",
-      "Roughness": "T_Trivia_Green_Roughness.png",
-      "Emission": "T_Trivia_Green_Emission.png"
+      "BaseColor": "T_Trivia_Amber_BaseColor.png",
+      "Normal": "T_Trivia_Amber_Normal.png",
+      "MetallicSmoothness": "T_Trivia_Amber_MetallicSmoothness.png",
+      "Roughness": "T_Trivia_Amber_Roughness.png",
+      "Emission": "T_Trivia_Amber_Emission.png"
     },
     "metallic": 0.08,
     "roughness": 0.22,

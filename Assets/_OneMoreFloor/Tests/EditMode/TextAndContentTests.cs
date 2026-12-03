@@ -17,7 +17,7 @@ namespace OneMoreFloor.Tests.EditMode
 
         private static readonly Dictionary<string, string[]> KeysUsedInCode = new Dictionary<string, string[]>
         {
-            ["Game"] = new[] { "hearts", "floor", "hearts_lost", "floor_cleared", "game_over", "results_title", "results_floors", "play_again" },
+            ["Game"] = new[] { "hearts", "floor", "floor_cleared", "game_over", "results_title", "results_floors", "play_again" },
             ["Dev"] = new[] { "title", "floor_level", "restart", "level_down", "level_up", "clear", "lose_heart", "hearts_unlimited", "hearts_normal", "mouse_hint" },
             ["Trivia"] = typeof(TriviaText).GetFields(BindingFlags.Public | BindingFlags.Static)
                 .Where(field => field.IsLiteral && field.Name != nameof(TriviaText.Table))

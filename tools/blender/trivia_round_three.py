@@ -139,7 +139,8 @@ def clear_round_two(LIGHTS):
            'SM_Trivia_HallFloor', 'COL_Trivia_HallFloor', 'SM_Trivia_SideWall', 'COL_Trivia_SideWall',
            'SM_Trivia_RearWall', 'COL_Trivia_RearWall', 'SM_Trivia_RearPanel')
     # Lanterns beside the old lift door, and every rear-wall lantern (rebuilt symmetrically).
-    remove_where(('SM_Trivia_WallLantern',), lambda lo, hi: (lo.x > 11.5 and -1.5 < lo.z and hi.z < 5.5 and hi.y < 3.6) or (lo.z > 24.9 and lo.y > 6))
+    # Rear-wall lanterns reach out to z = 24.86: "lo.z > 24.9" missed seven, three of them 10 cm from a new one.
+    remove_where(('SM_Trivia_WallLantern',), lambda lo, hi: (lo.x > 11.5 and -1.5 < lo.z and hi.z < 5.5 and hi.y < 3.6) or (lo.z > 24.5 and lo.y > 6))
     remove_lights(LIGHTS, lambda r, p: r['purpose'].startswith('Amber wall lantern') and ((p.x > 11.5 and -1.5 < p.z < 5.5 and p.y < 3.6) or (p.z > 24.5 and p.y > 6)))
     remove_lights(LIGHTS, lambda r, p: r['purpose'].startswith(('Lift and side balcony amber key', 'Brushed gold lift door reflection key', 'Rear control working light')))
     # Seating, aisles and the rear cross-aisle are rebuilt with closer rows and ramps.
@@ -176,7 +177,8 @@ def shell():
     # Rear wall with the lift opening at the centre of the cross-aisle.
     half = DOOR_W / 2
     for side in [-1, 1]:
-        block('RearWall', (side * (14.5 + half) / 2, HEIGHT / 2, 26), (14.5 - half, HEIGHT, wall), 'BurgundyWood', True)
+        # Out to the side walls' inner faces (14.4), not into the walls: their tops and bottoms shared planes.
+        block('RearWall', (side * (14.4 + half) / 2, HEIGHT / 2, 26), (14.4 - half, HEIGHT, wall), 'BurgundyWood', True)
     block('RearWall', (0, (B + DOOR_H + HEIGHT) / 2, 26), (DOOR_W, HEIGHT - B - DOOR_H, wall), 'BurgundyWood', True)
     block('RearWall', (0, (B - .05) / 2, 26), (DOOR_W, B - .05, wall), 'BurgundyWood', True)
     # Panels between the lift and the corners. Two panels each side of the lift stay clear.
@@ -194,7 +196,9 @@ def shell():
     if ceiling:
         ceiling.data.materials.clear(); ceiling.data.materials.append(M_('Ivory'))
     for x in [-9.6, -3.6, 3.6, 9.6]:
-        block('CeilingBeam', (x, HEIGHT - .1, 10), (.18, .20, 32), 'GoldDark', False, .025)
+        # Bottom 1 cm above the main beams' and top up in the ceiling slab, so where the beams cross no faces
+        # share a plane; the ends stop 5 cm inside the slab's edges (z-fighting).
+        block('CeilingBeam', (x, HEIGHT - .045, 10), (.18, .29, 31.9), 'GoldDark', False, .025)
 
 def M_(name):
     import trivia_geometry as g
@@ -305,7 +309,8 @@ def stage_front():
             for i in range(n + 1):
                 t = ta + (tb - ta) * i / n
                 pi_, po = apron_point(t, inner - (.02 if k == 0 else 0)), apron_point(t, outer)
-                verts += [(pi_.x, 0, pi_.y), (po.x, 0, po.y), (pi_.x, top, pi_.y), (po.x, top, po.y)]
+                # Bottom 2 mm under the floor: the upper step reaches under the stage, whose bottom is at 0 (z-fighting).
+                verts += [(pi_.x, -.002, pi_.y), (po.x, -.002, po.y), (pi_.x, top, pi_.y), (po.x, top, po.y)]
             faces = []
             for i in range(n):
                 a, b = 4 * i, 4 * (i + 1)
@@ -408,17 +413,23 @@ def lift(S, light, lantern):
     # star and a panel line on the hall side of each.
     for side, tag in [(-1, 'L'), (1, 'R')]:
         leaf_start = set(bpy.data.objects)
-        box('SM_Trivia_LiftDoorPanel', U(side * (w / 4 + .006), B + h / 2, 26.16), (w / 2 - .012, .10, h), 'Gold', .015)
+        # 5 mm clear of the floor: open, the leaves pass into the cab walls, whose bottoms are at floor level.
+        box('SM_Trivia_LiftDoorPanel', U(side * (w / 4 + .006), B + .005 + (h - .005) / 2, 26.16), (w / 2 - .012, .10, h - .005), 'Gold', .015)
         decor_start = set(bpy.data.objects)
         star('SM_Trivia_LiftDoorStar', (side * w / 4, .43, h * .58), .36, 'GoldDark')
         tube('SM_Trivia_LiftDoorInset', rounded_rect(side * w / 4, .435, h / 2, w / 2 - .3, h - .34, .05, 4), .012, 'GoldDark', True)
         place(built_since(decor_start), to_world)
         door = join_objects(built_since(leaf_start), f'SM_Trivia_LiftDoor_{tag}'); origin_bottom(door)
         collider(f'Trivia_LiftDoor_{tag}', U(side * (w / 4 + .006), B + h / 2, 26.16), (w / 2 - .012, .1, h))
-    # Reveal lining the wall opening, and a flush threshold (no lip between hall and cab).
+    # Gold lining round the doorway (the reveal), and a flush threshold (no lip between hall and cab).
+    # The lining stands 6 mm proud of both wall faces and 5 mm proud of the jambs and the head, and its sides
+    # stop under the head piece: no face of it lies in a face of the wall or of itself (owner, 4 Dec 2026:
+    # flush, the gold and the wall z-fought all round the doors).
+    proud, inset = .006, .005
+    depth, head = .2 + 2 * proud, B + h - inset
     for side in [-1, 1]:
-        block('LiftReveal', (side * (w / 2 + .02), B + h / 2, 26), (.04, h, .2), 'Gold', False)
-    block('LiftReveal', (0, B + h - .02, 26), (w + .08, .04, .2), 'Gold', False)
+        block('LiftReveal', (side * (w / 2 + .015 - inset / 2), (B + head) / 2, 26), (.03 + inset, head - B, depth), 'Gold', False)
+    block('LiftReveal', (0, head + .0175, 26), (w + .06, .035, depth), 'Gold', False)
     block('LiftThreshold', (0, B - .025, 26), (w, .05, .2), 'GoldDark', True)
     # Cab behind the wall: floor flush with the cross-aisle, interior from docs/sizes.json.
     cw, cd, ch = CAB; cz = 26.1 + cd / 2
@@ -476,7 +487,7 @@ def galleries(seat_template):
             sphere('SM_Trivia_GalleryDoorHandle', (dx * .15, -.03, 1.05), (.025, .03, .025), 'Gold', 10, 6)
         for side in [-1, 1]:
             box('SM_Trivia_GalleryDoorArchitrave', (side * .7, .0, 1.18), (.2, .1, 2.36), 'Ivory', .015)
-        box('SM_Trivia_GalleryDoorArchitrave', (0, .0, 2.42), (1.6, .12, .2), 'Ivory', .015)
+        box('SM_Trivia_GalleryDoorArchitrave', (0, .0, 2.42), (1.64, .12, .2), 'Ivory', .015)   # overhangs the jambs: their ends shared a plane
         box('SM_Trivia_GalleryDoorPediment', (0, -.02, 2.6), (1.8, .16, .1), 'Gold', .02)
         sphere('SM_Trivia_GalleryDoorLamp', (0, -.1, 2.85), (.09, .09, .12), 'Bulb', 12, 8)
         place(built_since(door_start), Matrix.Translation(U(x, 4.8, WALL - .06)) @ Matrix.Rotation(math.pi, 4, 'Z'))
@@ -556,35 +567,10 @@ def tiebacks():
         rope('SM_Trivia_TiebackRope_' + name, resample([knot, knot + Vector((0, -.02, -.2))], .012), r=.018, pitch=.08)
         detail.tassel(knot.x, knot.y - .02, knot.z - .2, 1.35)
 
-def television():
-    """Upright players' TV on the stage front: faces the players, with a dressed back for the audience."""
-    LIVE_W, LIVE_H = 12.15, 4.10
-    w = 1.9; h = w / (LIVE_W / LIVE_H)     # owner, round 3 playtest: 1.4 m was a little too small
-    center = U(0, 1.35, 5.32)
-    begin = set(bpy.data.objects)
-    box('SM_Trivia_PlayerTVHousing', (0, 0, 0), (w + .12, .14, h + .12), 'BlackMetal', .035)
-    panel('SM_Trivia_PlayerScreen', 0, -.076, 0, w, h, 'Screen')
-    tube('SM_Trivia_PlayerTVBezel', rounded_rect(0, -.082, 0, w + .085, h + .085, .05, 8), .012, 'GoldDark', True)
-    # Back, seen by the audience: walnut panel, gold frame and the show's laurel.
-    box('SM_Trivia_PlayerTVBack', (0, .085, 0), (w + .16, .03, h + .16), 'Walnut', .012)
-    tube('SM_Trivia_PlayerTVBackFrame', rounded_rect(0, .103, 0, w + .06, h + .06, .04, 6), .014, 'Gold', True)
-    crest = laurel(0, .11, -.02, .17, 'SM_Trivia_PlayerTVBackLaurel')
-    if crest:
-        for v in crest.data.vertices: v.co.y = 2 * .11 - v.co.y
-        for f in crest.data.polygons: f.flip()
-    # The housing's front is -y in this frame; turn it to face the players (towards the stage, Unity -z).
-    for o in built_since(begin):
-        apply(o)
-        o.data = o.data.copy()
-        o.data.transform(Matrix.Translation(center) @ Matrix.Rotation(math.pi, 4, 'Z') @ o.matrix_world)
-        o.matrix_world = Matrix.Identity(4)
-    block('PlayerTVFoot', (0, .65, 5.32), (1.2, .10, .40), 'BlackMetal', True, .025)
-    block('PlayerTVStand', (0, .935, 5.38), (.12, .57, .10), 'BlackMetal', True, .015)
-    utube('SM_Trivia_PlayerTVCable', [(.1, 1.1, 5.44), (.1, .8, 5.45), (.1, .68, 5.42), (.1, .61, 5.40)], .012, 'BlackMetal')
-    collider('Trivia_PlayerTV', U(0, 1.35, 5.32), (w + .16, .2, h + .2))
-
-
-# ---------------------------------------------------------------- control position and cameras
+def podium_camera_aim():
+    """The players' TV at the stage front is gone (owner, 4 Dec 2026: unnecessary). The podium camera keeps the
+    framing the owner played with: it looks between the player's podium screen and where the TV's centre was."""
+    empty('MK_PodiumCameraAim', U(0, 1.35, 5.32))
 
 def functions(light):
     # Front-of-house desk on the cross-aisle, stage-left of the lift: walnut console, gold trim, faders.
@@ -598,7 +584,7 @@ def functions(light):
         fx = x - 1.35 + i * .142; t = .3 + .4 * ((i * 7) % 5) / 5
         block('ControlFader', (fx, B + 1.0 + .14 * t + .02, z - .4 + .75 * t), (.04, .02, .05), 'GoldDark', False, .004)
     for dx in [-1.05, 0, 1.05]:
-        block('ControlMonitorStand', (x + dx, B + 1.3, z + .32), (.06, .32, .06), 'BlackMetal')
+        block('ControlMonitorStand', (x + dx, B + 1.3, z + .32), (.06, .32, .04), 'BlackMetal')   # thinner than the monitor: its faces lay in the monitor's
         block('ControlMonitor', (x + dx, B + 1.62, z + .32), (.92, .55, .06), 'BlackMetal', False, .02)
         tube('SM_Trivia_ControlMonitorFrame', [U(*p) for p in [(px, py, z + .285) for px, _, py in [(q[0], 0, q[2]) for q in rounded_rect(x + dx, 0, B + 1.62, .94, .57, .03, 3)]]], .01, 'Gold', True)
         block('ControlDisplay', (x + dx, B + 1.62, z + .286), (.84, .47, .006), 'Monitor')
@@ -772,7 +758,7 @@ def apply_round_three(S, seat_template, rail, light, LIGHTS, lantern):
     print('ROUND3 stage front', flush=True); stage_front()
     print('ROUND3 lift', flush=True); lift(S, light, lantern); flank_lift_with_urns()
     print('ROUND3 galleries', flush=True); galleries(seat_template)
-    print('ROUND3 tiebacks and TV', flush=True); tiebacks(); television()
+    print('ROUND3 tiebacks', flush=True); tiebacks(); podium_camera_aim()
     print('ROUND3 functions', flush=True); functions(light)
     print('ROUND3 house lights', flush=True)
     for z in [10.0, 18.0]:

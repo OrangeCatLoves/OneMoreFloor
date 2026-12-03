@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using FishNet;
 using NUnit.Framework;
@@ -307,6 +308,91 @@ namespace OneMoreFloor.Tests.PlayMode
             Object.Destroy(wall);
 
             Assert.That(cameraZ, Is.GreaterThan(behind.z), "The camera should stay on the player's side of the wall.");
+        }
+
+        // Owner, 4 Dec 2026: the view must never jitter while moving and looking around. These measure the
+        // camera every frame, after it has moved, against what the mouse asked for.
+
+        // Starting to run sideways turns the body towards the run; the view must not swing with it.
+        [UnityTest]
+        public IEnumerator StartingToRunSideways_TheCameraDoesNotSwing()
+        {
+            yield return new WaitForEndOfFrame();
+            float startYaw = Camera.main.transform.eulerAngles.y;
+            float worst = 0f;
+            Hold(Key.D);
+            for (int frame = 0; frame < 45; frame++)
+            {
+                yield return new WaitForEndOfFrame();
+                worst = Mathf.Max(worst, Mathf.Abs(Mathf.DeltaAngle(startYaw, Camera.main.transform.eulerAngles.y)));
+            }
+            Hold();
+
+            Assert.That(worst, Is.LessThan(0.05f), $"The view swung {worst:F2} degrees while the body turned to run sideways.");
+        }
+
+        // Running straight at full speed, the view glides: its speed doesn't wobble from frame to frame.
+        [UnityTest]
+        public IEnumerator RunningStraight_TheCameraMovesSmoothly()
+        {
+            Hold(Key.W);
+            yield return new WaitForSeconds(0.6f);
+            yield return new WaitForEndOfFrame();
+            Vector3 last = Camera.main.transform.position;
+            var speeds = new List<float>();
+            for (int frame = 0; frame < 40; frame++)
+            {
+                yield return new WaitForEndOfFrame();
+                Vector3 now = Camera.main.transform.position;
+                speeds.Add(Vector3.Distance(now, last) / Mathf.Max(Time.unscaledDeltaTime, 0.0001f));
+                last = now;
+            }
+            Hold();
+
+            float average = speeds.Average();
+            float wobble = speeds.Max(v => Mathf.Abs(v - average));
+            Assert.That(average, Is.GreaterThan(3f), "The player should be running.");
+            Assert.That(wobble, Is.LessThan(average * 0.15f), $"The view's speed wobbled by up to {wobble:F2} m/s around {average:F2} m/s.");
+        }
+
+        [UnityTest]
+        public IEnumerator RunningAndLookingAround_TheCameraFollowsTheMouseExactly_InThirdPerson() => FollowTheMouse(firstPerson: false);
+
+        [UnityTest]
+        public IEnumerator RunningAndLookingAround_TheCameraFollowsTheMouseExactly_InFirstPerson() => FollowTheMouse(firstPerson: true);
+
+        // A real hand moves the mouse a different amount every frame. Each frame the view must turn by exactly
+        // that frame's movement, while the character runs and turns underneath it.
+        private IEnumerator FollowTheMouse(bool firstPerson)
+        {
+            if (firstPerson)
+            {
+                yield return Tap(Key.V);
+                yield return new WaitForSeconds(1f);
+            }
+
+            var settings = (PlayerCameraSettings)typeof(PlayerController).GetField("cameraSettings", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(_player);
+            float degreesPerPixel = settings.LookSensitivity;
+            float[] uneven = { 2f, 9f, 4f, 12f, 1f, 7f, 3f, 10f };
+            var errors = new List<float>();
+
+            Hold(Key.W, Key.D);
+            yield return new WaitForEndOfFrame();
+            float lastYaw = Camera.main.transform.eulerAngles.y;
+            for (int frame = 0; frame < 96; frame++)
+            {
+                float pixels = uneven[frame % uneven.Length];
+                InputSystem.QueueStateEvent(_mouse, new MouseState { delta = new Vector2(pixels, 0f) });
+                yield return new WaitForEndOfFrame();
+                float yaw = Camera.main.transform.eulerAngles.y;
+                errors.Add(Mathf.Abs(Mathf.DeltaAngle(lastYaw, yaw) - pixels * degreesPerPixel));
+                lastYaw = yaw;
+            }
+            Hold();
+            InputSystem.QueueStateEvent(_mouse, new MouseState());
+
+            Assert.That(errors.Max(), Is.LessThan(0.05f),
+                $"The view turned up to {errors.Max():F2} degrees more or less than the mouse asked (average {errors.Average():F3}).");
         }
     }
 }

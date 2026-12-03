@@ -25,6 +25,36 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 
 ## Log (newest first)
 
+### 2026-12-04 — Claude Code — owner's round-3 notes: z-fighting, jitter, prompt, symbols, heart sound, TV
+- Did: the six things the owner asked for after playing round 3.
+  - **Lift-door z-fighting.** The doorway's gold lining was flush with the wall's faces. It now stands 6 mm proud of them and 5 mm into the opening, and the door leaves sit 5 mm off the floor. A new room check, `NoSurfacesFlicker` (`Tests/EditMode/RoomChecks/SurfaceFights.cs`), finds any two visible surfaces built into one plane where they overlap.
+    - It found 31 pairs across the room, all fixed in the build scripts: podium columns, ceiling beams, the truss, theatre-box cornices, wall corners, the balcony deck, a rail corner, the control monitor, the gallery door, the corner steps and the ✕ button symbol.
+    - It also turned up 7 old rear-wall lanterns that round 3's clean-up missed (`lo.z > 24.9` missed them by 4 cm); 3 of them were doubled up with new ones. Removed.
+    - The room now has 0 pairs.
+  - **Camera jitter.** The camera's aim (a child of the body) was set before the body turned each frame, so the body's turn dragged the view: up to 12° in a single frame in third person. `PlayerController.AimCamera()` now runs after the motor. `MovementSceneTests` measure it every frame: the view follows uneven mouse input within 0.05° in both views, doesn't swing when starting to run sideways, and moves at an even speed while running.
+    - `Dev/FrameTiming` measures frame pacing. What judder remains on the stream is the PC's 165 Hz screen against Parsec's 60 fps; the advice is to set the screen to 120 Hz.
+  - **No "Press E to get into position" box**; the screens already say it.
+  - **Answer symbols: star, note, gem, crown in ruby, sapphire, emerald and amber.** On screen they are drawn in code (`FloorSDK/AnswerIcons.cs`), because the font has no ★ or ♛. On the podium buttons they are raised plates (`SYMBOLS` in `build_trivia.py`; materials `M_Trivia_Ruby`, `Sapphire`, `Emerald`, `Amber`). The old Red, Blue, Yellow and Green materials are deleted, and the importer now drops stale material remaps.
+  - **No "−1 ♥".** `Game/Run/RunAudio` plays `Data/RunSounds.asset`'s heart-lost clip on every machine: Kenney's CC0 `jingles_SAX01`, saved as `Assets/_OneMoreFloor/Audio/SFX_HeartLost.ogg`. It is stored in plain Git via that folder's `.gitattributes`, and `Editor/AudioImportRules` imports it as mono, loaded fully into memory.
+  - **The players' TV is removed.** An empty, `MK_PodiumCameraAim`, keeps the podium camera's framing.
+- Also:
+  - `tools/homepc/sync.sh` now keeps files the PC *changed* since the last sync, not only new ones. A sync had overwritten fresh setup output there, which was then rebuilt. It also skips `__pycache__`.
+  - `art-source/renders/trivia/round-06/.gitignore` keeps the full-size captures local, like the other rounds.
+- Files: `tools/blender/` (build_trivia, trivia_round_two, trivia_round_three, trivia_materials, README), `tools/homepc/sync.sh`, `Assets/_OneMoreFloor/` (FloorSDK, Floors/Trivia, Game, Game/Run, Editor, Art/Editor, Audio, Data, Localization, Dev, Tests), `Assets/DefaultPrefabObjects.asset`, `ProjectSettings/QualitySettings.asset` (Unity's own re-save), `art-source/ASSET_LOG.csv`, `docs/`.
+- Checks: EditMode 108/108. Room checks 8/8 (0 z-fighting pairs, brightness 0.30; the views from the podiums lost the bright TV). PlayMode: still running on the PC when this was committed; read the result (unity command test status) first next session.
+- Other agent needs to know:
+  - Parts that meet must not share a plane: stand one at least 2 mm proud, end it inside the other, or stop it short.
+  - Tubes with the same radius in one plane have flat faces in a common plane, so they fight where they overlap. Build a path as one tube, or vary the radius or height.
+  - Button objects are `SM_Trivia_Podium_0n_Button_<Star|Note|Gem|Crown>`.
+  - The screen symbols (`AnswerIcons`) must match `SYMBOLS`, and `UiKit.AnswerColours` must match the button materials.
+- Owner to check:
+  - The lift doors from the hall and inside the cab: no flicker.
+  - Running while turning the mouse, in both views, after setting the PC's screen to 120 Hz.
+  - The new symbols and colours.
+  - The heart-lost sound: in the Floor Tester, F9 costs a heart. Approve it by ear; `Data/RunSounds.asset` swaps it.
+  - No TV at the stage front.
+- Next: the full CC0 audio set, the Mixamo host and audience, then the lobby and lift ride.
+
 ### 2026-11-27 — Claude Code — owner's answers: early end, harder questions, Marquee lift
 - Did: the owner playtested Trivia's logic ("It seems fine": step 5a done). A question now ends a moment after every player has voted (`TriviaSettings.secondsAfterEveryoneVoted`, 1 s), not only when time runs out; the hint text says so. Questions get harder per level (already the default; confirmed). Built the owner's lift pick, the Showtime Marquee, into the Trivia room (`trivia_round_three.py` `lift()`): velvet frame with bulbs, star doors, velvet cab, and two bulb floor signs that the game lights with the floor number (`Game/Run/LiftFloorSigns.cs`). The Localization package's Game-view language menu is off by default (`LocalizationEditorDefaults`): it threw editor errors when Play mode started.
 - Files: `tools/blender/trivia_round_three.py`, `tools/blender/README.md`, `Assets/_OneMoreFloor/Art/Editor/TriviaReviewSceneBuilder.cs`, `Assets/_OneMoreFloor/Floors/Trivia/`, `Assets/_OneMoreFloor/Game/Run/`, `Assets/_OneMoreFloor/Editor/`, `Assets/_OneMoreFloor/Localization/`, `Assets/_OneMoreFloor/Tests/PlayMode/`, `art-source/trivia/`, `docs/`.

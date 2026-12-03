@@ -13,6 +13,12 @@ laptop with Unity open on the home PC: `tools/homepc/build-trivia.sh --iteration
 the PC, Unity review scene rebuild and bake there, results copied back). Then run the room checks:
 `unity test . --mode EditMode --filter TriviaRoomChecks`. Notes: `art-source/trivia/README.md`.
 
+No two visible surfaces may lie in the same plane where they overlap: they flicker (z-fighting). The room
+check `NoSurfacesFlicker` finds them (`Assets/_OneMoreFloor/Tests/EditMode/RoomChecks/SurfaceFights.cs`).
+When parts meet, make one stand at least 2 mm proud, end inside the other, or stop short. Tubes in one
+plane with the same radius have flat faces in a common plane, so overlapping ones fight: build a path as one
+tube, or give crossing tubes different radii or heights (owner, 4 Dec 2026: the lift doorway flickered).
+
 # Round 2 (historical)
 
 The owner's 11 November feedback is the stopping boundary. Rebuild the source,

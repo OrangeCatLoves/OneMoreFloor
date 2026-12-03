@@ -23,10 +23,6 @@ MonoBehaviour:
     m_Key: floor
     m_Metadata:
       m_Items: []
-  - m_Id: 379506689
-    m_Key: hearts_lost
-    m_Metadata:
-      m_Items: []
   - m_Id: 379506690
     m_Key: floor_cleared
     m_Metadata:

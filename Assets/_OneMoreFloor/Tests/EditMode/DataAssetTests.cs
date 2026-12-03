@@ -24,6 +24,18 @@ namespace OneMoreFloor.Tests.EditMode
             Assert.That(rules.RespawnDelaySeconds, Is.GreaterThanOrEqualTo(0f));
         }
 
+        // Owner, 4 Dec 2026: losing hearts plays a sound instead of showing "-1".
+        [Test]
+        public void RunSoundsAsset_HasAShortHeartLostSound()
+        {
+            var sounds = AssetDatabase.LoadAssetAtPath<RunSounds>(DataFolder + "RunSounds.asset");
+
+            Assert.That(sounds, Is.Not.Null);
+            Assert.That(sounds.HeartLost, Is.Not.Null, "RunSounds needs a heart-lost sound (OneMoreFloor > Setup > Run and Trivia Floor sets one).");
+            Assert.That(sounds.HeartLost.length, Is.InRange(0.1f, 2f), "A heart-lost cue should be short.");
+            Assert.That(sounds.HeartLostVolume, Is.GreaterThan(0f));
+        }
+
         [Test]
         public void DirectorSettingsAsset_ExistsWithUsableValues()
         {

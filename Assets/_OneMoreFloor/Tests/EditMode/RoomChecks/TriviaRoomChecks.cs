@@ -216,6 +216,19 @@ namespace OneMoreFloor.Tests.EditMode.RoomChecks
             Assert.That(tilted, Is.Empty, string.Join("; ", tilted));
         }
 
+        // Owner, 4 Dec 2026: the lift doorway flickered where its gold lining lay in the wall's faces (z-fighting).
+        // No two visible surfaces may be built into the same plane where they overlap.
+        [Test]
+        public void NoSurfacesFlicker()
+        {
+            List<SurfaceFights.Fight> fights = SurfaceFights.Find(_scene);
+            _report.AppendLine($"Surfaces in the same plane (z-fighting): {fights.Count} pairs of objects.");
+            foreach (SurfaceFights.Fight fight in fights)
+                _report.AppendLine($"  {fight} | {fight.Sample}");
+
+            Assert.That(fights, Is.Empty, "These surfaces lie in the same plane where they overlap, so they flicker (z-fighting):\n" + string.Join("\n", fights.Take(25)));
+        }
+
         [Test]
         public void TheRoomIsBrightEnough()
         {

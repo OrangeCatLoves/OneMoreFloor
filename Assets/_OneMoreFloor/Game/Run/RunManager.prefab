@@ -107,5 +107,6 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 0}
   rules: {fileID: 11400000, guid: 9aab54a569474c340a662bb41242075b, type: 2}
   director: {fileID: 11400000, guid: 386270b08c7e6d34b9f98b599c5945d9, type: 2}
+  sounds: {fileID: 11400000, guid: 7e8b5c23fb9278042a02fa2fc2b66ceb, type: 2}
   floors:
   - {fileID: 11400000, guid: 029bf939cd33cc342ac95b99f94d8564, type: 2}

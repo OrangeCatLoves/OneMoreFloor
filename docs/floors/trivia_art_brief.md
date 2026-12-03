@@ -15,7 +15,7 @@ This room is the game's first impression and its best trailer shot. Treat it as 
 **Palette:**
 - Dominant: crimson and burgundy velvet, royal purple, antique gold and brass.
 - Supporting: warm walnut wood, cream and ivory plaster and marble.
-- Accents, only where the images use them: saturated red, blue, yellow and green on the answer symbols.
+- Accents, only where the images use them: the answer buttons in jewel tones (ruby, sapphire, emerald, amber) with a star, a note, a gem and a crown (owner, 4 Dec 2026; they replaced the red circle, blue square, yellow X and green triangle).
 
 **Lighting mood:** warm, bright and lively, like a well-lit TV studio (owner, round 3): the hall and audience are clearly visible, and the stage is still the brightest area. Amber key light with purple-gelled stage light as the secondary colour. Dozens of small practical lights (bulbs, sconces, chandeliers, lit edges) make the room sparkle. Highlights glow softly. The polished stage floor reflects all of it. The room checks measure the brightness: 0.29 to 0.34 average on screen from the players' views (owner, 27 Nov: 0.36 was a little too bright; the concept images measure 0.35 to 0.38).
 
@@ -28,8 +28,8 @@ Where the images disagree, `trivia-1.png` wins.
 - A curved stage front with gold trim and a lit edge, raised above the hall.
 - Polished warm wood planks, glossy enough to show clear reflections.
 - A gold star-compass inlay in a gold ring at centre stage, where the host stands.
-- Curved steps with lit risers at both front corners of the stage, left and right of the players' TV, reached from the foot of the centre aisle (round 3).
-- One low TV for the players at the centre of the stage front, 1.9 m wide, facing them and standing upright, showing the same content as the big screen. Its back, seen by the audience, is dressed in walnut and gold. All live screens stand upright (round 3).
+- Curved steps with lit risers at both front corners of the stage, left and right of the stage front's centre, reached from the foot of the centre aisle (round 3).
+- No TV for the players at the stage front: the owner removed it on 4 Dec 2026 (unnecessary). An empty, `MK_PodiumCameraAim`, marks where its centre was; the podium camera aims at it. All live screens stand upright (round 3).
 - Compact floor-standing stage lights at the corners of the stage, each tilted up at a specific target.
 
 **Proscenium and backdrop**
@@ -85,7 +85,7 @@ Blender lights don't transfer to the game, so the room's lighting is rebuilt in 
 - Each moving-head spotlight, able to pan and tilt.
 - Marquee bulbs grouped into at least 3 repeating sets, so they can chase.
 
-**Blank screens.** The big screen's panel, the players' TV and each podium monitor are separate flat meshes with clean 0–1 UVs and no text, so the game can show live questions. Don't bake any words into textures.
+**Blank screens.** The big screen's panel and each podium monitor are separate flat meshes with clean 0–1 UVs and no text, so the game can show live questions. Don't bake any words into textures.
 
 **Collision.** Add simple `COL_` meshes for floors, stage, steps, walls, seating, podiums and plinths.
 

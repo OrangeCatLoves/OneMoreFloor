@@ -231,6 +231,9 @@ namespace OneMoreFloor.ArtReview
             if (!shader) throw new Exception("URP/Lit shader not found");
             var importer = (ModelImporter)AssetImporter.GetAtPath(modelPath);
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+            // Materials the model no longer has (e.g. renamed ones) lose their remap, so their files can go.
+            foreach (var stale in importer.GetExternalObjectMap().Keys.Where(k => k.type == typeof(Material) && manifest.Property(k.name) == null).ToList())
+                importer.RemoveRemap(stale);
             foreach (var entry in manifest.Properties())
             {
                 var spec = (JObject)entry.Value;

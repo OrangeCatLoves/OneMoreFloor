@@ -192,7 +192,6 @@ namespace OneMoreFloor.ArtReview
             foreach (var filter in room.GetComponentsInChildren<MeshFilter>())
             {
                 string marker = filter.name == "SM_Trivia_QuestionScreen" ? "MK_Screen_Question"
-                    : filter.name == "SM_Trivia_PlayerScreen" ? "MK_Screen_Players"
                     : filter.name.StartsWith("SM_Trivia_PodiumScreen_") ? "MK_Screen_Podium_" + filter.name.Substring("SM_Trivia_PodiumScreen_".Length)
                     : null;
                 if (marker == null) continue;

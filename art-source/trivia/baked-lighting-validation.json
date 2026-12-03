@@ -1,12 +1,14 @@
 {
-  "lightmap_count": 2,
+  "lightmap_count": 4,
   "lightmap_receivers": 285,
   "baked_probes": 123,
   "unique_uv_meshes": 69,
   "resolution_texels_per_metre": 10,
-  "elapsed_seconds": 149.4070422,
+  "elapsed_seconds": 153.1029979,
   "lightmap_sizes": [
     "1024x1024",
-    "512x512"
+    "256x256",
+    "256x256",
+    "256x256"
   ]
 }

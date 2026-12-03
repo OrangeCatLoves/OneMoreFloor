@@ -224,6 +224,9 @@ def seating(S,seat_template,rail):
     # Polygon ring, tiled into convex strips and split around both stair openings.
     for side in [-1,1]:
         levels=sorted(set([-1+j*.24 for j in range(112)]+[19,22.5,24.4]))
+        # No tile edge in the plane of a side-wall pilaster's face (8.84 and 19.16 were; z-fighting).
+        faces=[c+d for c in (4,9,14,19) for d in (-.16,.16)]
+        levels=[l for l in levels if min(abs(l-f) for f in faces)>.005]
         for a,b in zip(levels,levels[1:]):
             def inner(z):return 12.5 if z<=10 else math.sqrt(max(0,12.5**2-(z-10)**2))
             ia,ib=inner(a),inner(b)
@@ -269,7 +272,7 @@ def seating(S,seat_template,rail):
     # Walkable galleries need physical edge protection, not just decorative rails.
     for side in [-1,1]:collider('Trivia_GalleryFrontGuard',U(side*12.5,5.35,4.5),(.07,11,1.1))
     for side in [-1,1]:
-        rail([(-side*(12.5+i*1.9/8),1) for i in range(9)],5.9,4.8)
+        rail([(-side*(12.5+i*1.9/8),1) for i in range(9)],5.9,4.8,bottom=.022)   # meets the front rail at a corner
         collider('Trivia_GalleryEndGuard',U(side*13.45,5.35,-1),(1.9,.07,1.1))
     for i in range(48):
         a=math.pi+i*math.pi/48;b=math.pi+(i+1)*math.pi/48
