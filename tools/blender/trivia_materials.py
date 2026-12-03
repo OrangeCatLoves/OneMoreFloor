@@ -46,12 +46,14 @@ def build_materials(folder, size=2048, refresh=False):
       'PetalCream':((.85,.72,.49),0,.68,'leaf'),
       'PetalWhite':((.85,.83,.74),0,.66,'leaf'),
       'Bulb':((1,.82,.53),0,.22,'emission'),
-      # Answer buttons in jewel tones (owner, 4 Dec 2026): the linear values of the screens' colours in
-      # Assets/_OneMoreFloor/FloorSDK/UiKit.cs (AnswerColours). Change both together.
-      'Ruby':((.448,.006,.040),.08,.22,'button'),
-      'Sapphire':((.008,.051,.448),.08,.22,'button'),
-      'Emerald':((.002,.234,.089),.08,.22,'button'),
-      'Amber':((.571,.147,.0015),.08,.22,'button'),
+      # Answer buttons in jewel tones (owner, 4 Dec 2026), glossy and unlit. The stage's warm light and the
+      # camera's exposure brighten them and push red and amber towards orange, so these are deeper and
+      # cooler than the screens' colours (Assets/_OneMoreFloor/FloorSDK/UiKit.cs, AnswerColours), chosen by
+      # comparing renders on the stage: a glow, or the screens' values, made them read as bright primaries.
+      'Ruby':((.48,.02,.15),.05,.15,'button'),
+      'Sapphire':((.06,.14,.48),.05,.15,'button'),
+      'Emerald':((.02,.36,.21),.05,.15,'button'),
+      'Amber':((.56,.38,.02),.05,.15,'button'),
       'Symbol':((.9,.89,.68),0,.25,'emission'),
       # Round 3 (owner): every floor off the stage is carpeted. Deep burgundy pile with a small
       # gold-and-purple lattice, darker than the red star runner so the aisle still reads.
@@ -144,7 +146,7 @@ def build_materials(folder, size=2048, refresh=False):
                 'Roughness':(np.repeat(roughness[:,:,None],3,axis=2),'Non-Color',None)}
         if kind=='cloth':
             arrays['SpecularSmoothness']=(np.full((n,n,3),.008,np.float32),'Non-Color',1-roughness)
-        if kind in ('emission','button'):
+        if kind=='emission':
             arrays['Emission']=(np.broadcast_to(np.asarray(col),(n,n,3)),'sRGB',None)
         for suffix,(pixels,space,a) in arrays.items():
             p=folder/f'T_Trivia_{name}_{suffix}.png'

@@ -34,14 +34,14 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
   - **Camera jitter.** The camera's aim (a child of the body) was set before the body turned each frame, so the body's turn dragged the view: up to 12° in a single frame in third person. `PlayerController.AimCamera()` now runs after the motor. `MovementSceneTests` measure it every frame: the view follows uneven mouse input within 0.05° in both views, doesn't swing when starting to run sideways, and moves at an even speed while running.
     - `Dev/FrameTiming` measures frame pacing. What judder remains on the stream is the PC's 165 Hz screen against Parsec's 60 fps; the advice is to set the screen to 120 Hz.
   - **No "Press E to get into position" box**; the screens already say it.
-  - **Answer symbols: star, note, gem, crown in ruby, sapphire, emerald and amber.** On screen they are drawn in code (`FloorSDK/AnswerIcons.cs`), because the font has no ★ or ♛. On the podium buttons they are raised plates (`SYMBOLS` in `build_trivia.py`; materials `M_Trivia_Ruby`, `Sapphire`, `Emerald`, `Amber`). The old Red, Blue, Yellow and Green materials are deleted, and the importer now drops stale material remaps.
+  - **Answer symbols: star, note, gem, crown in ruby, sapphire, emerald and amber.** On screen they are drawn in code (`FloorSDK/AnswerIcons.cs`), because the font has no ★ or ♛. On the podium buttons they are raised plates (`SYMBOLS` in `build_trivia.py`; materials `M_Trivia_Ruby`, `Sapphire`, `Emerald`, `Amber`). The buttons are glossy and unlit, in deeper colours than the screens' (`trivia_materials.py`): under the stage light, the screens' values or any glow made them read as bright Kahoot-like primaries. The old Red, Blue, Yellow and Green materials are deleted, and the importer now drops stale material remaps.
   - **No "−1 ♥".** `Game/Run/RunAudio` plays `Data/RunSounds.asset`'s heart-lost clip on every machine: Kenney's CC0 `jingles_SAX01`, saved as `Assets/_OneMoreFloor/Audio/SFX_HeartLost.ogg`. It is stored in plain Git via that folder's `.gitattributes`, and `Editor/AudioImportRules` imports it as mono, loaded fully into memory.
   - **The players' TV is removed.** An empty, `MK_PodiumCameraAim`, keeps the podium camera's framing.
 - Also:
   - `tools/homepc/sync.sh` now keeps files the PC *changed* since the last sync, not only new ones. A sync had overwritten fresh setup output there, which was then rebuilt. It also skips `__pycache__`.
   - `art-source/renders/trivia/round-06/.gitignore` keeps the full-size captures local, like the other rounds.
 - Files: `tools/blender/` (build_trivia, trivia_round_two, trivia_round_three, trivia_materials, README), `tools/homepc/sync.sh`, `Assets/_OneMoreFloor/` (FloorSDK, Floors/Trivia, Game, Game/Run, Editor, Art/Editor, Audio, Data, Localization, Dev, Tests), `Assets/DefaultPrefabObjects.asset`, `ProjectSettings/QualitySettings.asset` (Unity's own re-save), `art-source/ASSET_LOG.csv`, `docs/`.
-- Checks: EditMode 108/108. Room checks 8/8 (0 z-fighting pairs, brightness 0.30; the views from the podiums lost the bright TV). PlayMode: still running on the PC when this was committed; read the result (unity command test status) first next session.
+- Checks: EditMode 108/108. Room checks 8/8 (0 z-fighting pairs, brightness 0.30; the views from the podiums lost the bright TV). PlayMode 35/35 (including the new camera checks and the heart sound). Screenshots: the doorway from the hall and from the cab is clean; the button symbols read clearly.
 - Other agent needs to know:
   - Parts that meet must not share a plane: stand one at least 2 mm proud, end it inside the other, or stop it short.
   - Tubes with the same radius in one plane have flat faces in a common plane, so they fight where they overlap. Build a path as one tube, or vary the radius or height.
@@ -53,6 +53,7 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
   - The new symbols and colours.
   - The heart-lost sound: in the Floor Tester, F9 costs a heart. Approve it by ear; `Data/RunSounds.asset` swaps it.
   - No TV at the stage front.
+- Unfinished: the rebuild that applies the deeper button colours (`tools/homepc/build-trivia.sh`) was stopped on the laptop by Claude Code because the laptop ran low on memory. Blender on the PC carried on and made the new button textures, but the Unity scene build, bake and copy-back didn't run. Run `build-trivia.sh` again, then the z-fighting scan and room checks, and pull back the button textures (`Textures/T_Trivia_<Ruby|Sapphire|Emerald|Amber>_*`). The colours were checked on the stage with live material edits before they went into the script.
 - Next: the full CC0 audio set, the Mixamo host and audience, then the lobby and lift ride.
 
 ### 2026-11-27 — Claude Code — owner's answers: early end, harder questions, Marquee lift

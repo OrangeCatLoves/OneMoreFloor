@@ -17,7 +17,8 @@ namespace OneMoreFloor.FloorSDK
 
         /// <summary>
         /// Colours of the four answers, matching the podium buttons (owner, 4 Dec 2026: jewel tones, ruby, sapphire,
-        /// emerald and amber). tools/blender/trivia_materials.py has the buttons' linear values: change both together.
+        /// emerald and amber). tools/blender/trivia_materials.py has the buttons' colours, deeper so they look the same
+        /// under the stage lights: change both together.
         /// The answers' symbols are <see cref="AnswerIcons"/>.
         /// </summary>
         public static readonly Color[] AnswerColours =
