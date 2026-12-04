@@ -1,5 +1,38 @@
 # Character preview studies
 
+**5 December 2026: the owner rejected preview 2.** The current rebuild is a
+focused study of **F1 only**, the mustard-hoodie woman. The other nine models
+and wardrobe bundles below remain the rejected version. The replacement is
+still below the reference's visual quality; do not treat it as approved art.
+
+Open the current study at **http://127.0.0.1:8766/hero-review.html**. It has a
+rotatable model, full/portrait/face/back views, warm/neutral light, the original
+reference crop and the actual rejected-model capture for comparison.
+
+Rebuild it with the existing Blender installation:
+
+```powershell
+& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' -b --python-exit-code 1 --python tools/blender/characters/build_hero.py -- --full --width 1400
+& tools/blender/characters/preview/serve-preview.ps1
+Start-Process 'http://127.0.0.1:8766/hero-review.html'
+```
+
+On a fresh checkout, run `node tools/blender/characters/preview/package-v2.mjs`
+once to cache the existing Three.js/Draco dependencies. The hero builder copies
+its own HTML, unchanged reference and before capture. Its local generated files
+are in `preview/hero/`: `F1-full.blend`, `F1.glb`, `F1-full.png`, `F1-back.png`
+and `F1-portrait.png`. The blend retains semantic parts; the GLB combines
+material groups to reduce browser draw calls. Both are unrigged studies.
+
+The new modelling sources are `hero_forms.py` (continuous face and hair) and
+`hero_outfit.py` (garments and hands), driven by `build_hero.py`. Existing mesh
+helpers, iris texture, boots and some backpack hardware are reused. Evidence
+and candid findings are in [review-03/visual-review.md](review-03/visual-review.md).
+`preview/review-hero.mjs` captures the real GLB using the dedicated Chrome
+review session on port 9223.
+
+The documentation below describes the **earlier rejected ten-character cast**.
+
 The owner authorised the replacement preview on 4 December 2026 after the
 reference audit. The four observed players are M1 (teal), M2 (coral), F1
 (mustard) and F2 (lavender). M3–M5 and F3–F5 are explicitly labelled new

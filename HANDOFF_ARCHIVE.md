@@ -2,6 +2,13 @@
 
 Older entries moved from HANDOFF.md under its 20-entry rule. Newest first.
 
+### 2026-11-06 — Codex — Trivia art loop, round 1 WIP
+- Did: pulled latest; built the theatre in Blender after validating one podium in Unity. Rendered all three reference views through 14 passes; saved labelled comparisons and a candid difference journal. Renamed/logged the 3 concepts and preserved the owner's exact ChatGPT prompt. Created the requested art folders, asset log, export scripts and lighting sheet. Visual quality gate remains open; this is not an approved final-art handoff.
+- Files: `art-source/`, `tools/blender/`, `Assets/_OneMoreFloor/Art/`, `HANDOFF.md`. Large blend/FBX/maps/materials and their metas remain local as the brief requires; scripts regenerate them after a fresh clone.
+- Other agent needs to know: ready locally: `SM_Trivia_Theatre.fbx`, 102 texture maps, 24 URP materials, 79 collision meshes, 16 buttons, 5 live screens, 43 light markers, 3 marquee chase sets and 12 pan/tilt hierarchies. Import notes: `art-source/trivia/README.md`. 846,661 Unity triangles (901,052 source); roughly 500k visible target not yet demonstrated. Geometry/import audits passed, a measured 1.8 m KyleRobot fits, and all existing tests passed (82 EditMode, 21 PlayMode). Flowers are a documented procedural substitute because no suitable connected AI 3D provider was available.
+- Owner to check: `art-source/renders/trivia/round-01/comparison-14_view-1.jpg` through `view-3.jpg`. Ornament, cloth/flower variation, reverse-view proportions and material/lighting polish still fall short of the references. No art acceptance or playable-camera comfort is claimed.
+- Next: continue art refinement from the journal; use the importable WIP for an integration review after the owner reviews it. Claude Code owns the walkable scene and engine lighting. Preserve object names, pivots and markers, and commit the large assets only after the owner approves a version.
+
 ### 2026-11-05 — Claude Code — art loop
 - Did: raised run speed to 5.8 after the owner's playtest. Switched Trivia to the owner's art loop: Codex builds real 3D assets from the concept images, Claude Code imports them, the owner playtests, and it repeats until he is satisfied.
 - Files: `Assets/_OneMoreFloor/Data/`, `HANDOFF.md`, `docs/`.
