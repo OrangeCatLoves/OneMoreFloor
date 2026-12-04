@@ -1,0 +1,1910 @@
+{
+  "date": "2026-12-05",
+  "checks": [
+    {
+      "key": "M1",
+      "categories": [
+        "acc",
+        "body",
+        "bottom",
+        "face",
+        "hair",
+        "shoes",
+        "top"
+      ],
+      "parts": 31,
+      "triangles": 956886,
+      "materials": [
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:pack",
+          "vertexColors": false,
+          "color": "49362d"
+        },
+        {
+          "name": "role:pack_edge",
+          "vertexColors": false,
+          "color": "251e1c"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "d98763"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:bottom",
+          "vertexColors": false,
+          "color": "34333d"
+        },
+        {
+          "name": "role:bottom_trim",
+          "vertexColors": false,
+          "color": "24242d"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "40261c"
+        },
+        {
+          "name": "role:lips",
+          "vertexColors": false,
+          "color": "af5949"
+        },
+        {
+          "name": "eye:M1",
+          "vertexColors": false,
+          "color": "ffffff"
+        },
+        {
+          "name": "role:mouth",
+          "vertexColors": false,
+          "color": "381b23"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "d98763"
+        },
+        {
+          "name": "role:teeth",
+          "vertexColors": false,
+          "color": "f2e4cd"
+        },
+        {
+          "name": "role:tongue",
+          "vertexColors": false,
+          "color": "a55259"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "40261c"
+        },
+        {
+          "name": "role:lace",
+          "vertexColors": false,
+          "color": "ae936c"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:shoe",
+          "vertexColors": false,
+          "color": "51362b"
+        },
+        {
+          "name": "role:sole",
+          "vertexColors": false,
+          "color": "222027"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:badge",
+          "vertexColors": false,
+          "color": "cba953"
+        },
+        {
+          "name": "role:lining",
+          "vertexColors": false,
+          "color": "1b5d6c"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:string",
+          "vertexColors": false,
+          "color": "b2a080"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top",
+          "vertexColors": false,
+          "color": "287e91"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top_trim",
+          "vertexColors": false,
+          "color": "237081"
+        }
+      ]
+    },
+    {
+      "key": "M2",
+      "categories": [
+        "acc",
+        "body",
+        "bottom",
+        "face",
+        "hair",
+        "shoes",
+        "top"
+      ],
+      "parts": 32,
+      "triangles": 1012568,
+      "materials": [
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:pack",
+          "vertexColors": false,
+          "color": "49362d"
+        },
+        {
+          "name": "role:pack_edge",
+          "vertexColors": false,
+          "color": "251e1c"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "c27b51"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:bottom",
+          "vertexColors": false,
+          "color": "34333d"
+        },
+        {
+          "name": "role:bottom_trim",
+          "vertexColors": false,
+          "color": "24242d"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "171517"
+        },
+        {
+          "name": "role:lips",
+          "vertexColors": false,
+          "color": "af5949"
+        },
+        {
+          "name": "eye:M2",
+          "vertexColors": false,
+          "color": "ffffff"
+        },
+        {
+          "name": "role:mouth",
+          "vertexColors": false,
+          "color": "381b23"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "c27b51"
+        },
+        {
+          "name": "role:teeth",
+          "vertexColors": false,
+          "color": "f2e4cd"
+        },
+        {
+          "name": "role:tongue",
+          "vertexColors": false,
+          "color": "a55259"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "171517"
+        },
+        {
+          "name": "role:hair_high",
+          "vertexColors": false,
+          "color": "1a181a"
+        },
+        {
+          "name": "role:lace",
+          "vertexColors": false,
+          "color": "ae936c"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:shoe",
+          "vertexColors": false,
+          "color": "51362b"
+        },
+        {
+          "name": "role:sole",
+          "vertexColors": false,
+          "color": "222027"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:badge",
+          "vertexColors": false,
+          "color": "cba953"
+        },
+        {
+          "name": "role:lining",
+          "vertexColors": false,
+          "color": "993b35"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:string",
+          "vertexColors": false,
+          "color": "b2a080"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top",
+          "vertexColors": false,
+          "color": "cb5149"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top_trim",
+          "vertexColors": false,
+          "color": "b64840"
+        }
+      ]
+    },
+    {
+      "key": "M3",
+      "categories": [
+        "acc",
+        "body",
+        "bottom",
+        "face",
+        "hair",
+        "shoes",
+        "top"
+      ],
+      "parts": 27,
+      "triangles": 898890,
+      "materials": [
+        {
+          "name": "role:frames",
+          "vertexColors": false,
+          "color": "34282a"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "8d573a"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:bottom",
+          "vertexColors": false,
+          "color": "384459"
+        },
+        {
+          "name": "role:bottom_trim",
+          "vertexColors": false,
+          "color": "263448"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "171517"
+        },
+        {
+          "name": "role:lips",
+          "vertexColors": false,
+          "color": "af5949"
+        },
+        {
+          "name": "eye:M3",
+          "vertexColors": false,
+          "color": "ffffff"
+        },
+        {
+          "name": "role:mouth",
+          "vertexColors": false,
+          "color": "381b23"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "8d573a"
+        },
+        {
+          "name": "role:teeth",
+          "vertexColors": false,
+          "color": "f2e4cd"
+        },
+        {
+          "name": "role:tongue",
+          "vertexColors": false,
+          "color": "a55259"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "171517"
+        },
+        {
+          "name": "role:lace",
+          "vertexColors": false,
+          "color": "ae936c"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:shoe",
+          "vertexColors": false,
+          "color": "ded5c7"
+        },
+        {
+          "name": "role:sole",
+          "vertexColors": false,
+          "color": "222027"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:badge",
+          "vertexColors": false,
+          "color": "cba953"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top",
+          "vertexColors": false,
+          "color": "303f5c"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top_trim",
+          "vertexColors": false,
+          "color": "2a3752"
+        }
+      ]
+    },
+    {
+      "key": "M4",
+      "categories": [
+        "acc",
+        "body",
+        "bottom",
+        "face",
+        "hair",
+        "shoes",
+        "top"
+      ],
+      "parts": 28,
+      "triangles": 962700,
+      "materials": [
+        {
+          "name": "role:gadget",
+          "vertexColors": false,
+          "color": "28272d"
+        },
+        {
+          "name": "role:gadget_soft",
+          "vertexColors": false,
+          "color": "46414b"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "a97b53"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:bottom",
+          "vertexColors": false,
+          "color": "53525b"
+        },
+        {
+          "name": "role:bottom_trim",
+          "vertexColors": false,
+          "color": "24242d"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "40261c"
+        },
+        {
+          "name": "role:lips",
+          "vertexColors": false,
+          "color": "af5949"
+        },
+        {
+          "name": "eye:M4",
+          "vertexColors": false,
+          "color": "ffffff"
+        },
+        {
+          "name": "role:mouth",
+          "vertexColors": false,
+          "color": "381b23"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "a97b53"
+        },
+        {
+          "name": "role:teeth",
+          "vertexColors": false,
+          "color": "f2e4cd"
+        },
+        {
+          "name": "role:tongue",
+          "vertexColors": false,
+          "color": "a55259"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "40261c"
+        },
+        {
+          "name": "role:lace",
+          "vertexColors": false,
+          "color": "ae936c"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:shoe",
+          "vertexColors": false,
+          "color": "ded5c7"
+        },
+        {
+          "name": "role:sole",
+          "vertexColors": false,
+          "color": "222027"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:badge",
+          "vertexColors": false,
+          "color": "cba953"
+        },
+        {
+          "name": "role:lining",
+          "vertexColors": false,
+          "color": "284d40"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:string",
+          "vertexColors": false,
+          "color": "b2a080"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top",
+          "vertexColors": false,
+          "color": "386958"
+        },
+        {
+          "name": "role:top_trim",
+          "vertexColors": false,
+          "color": "315d4e"
+        }
+      ]
+    },
+    {
+      "key": "M5",
+      "categories": [
+        "acc",
+        "body",
+        "bottom",
+        "face",
+        "hair",
+        "shoes",
+        "top"
+      ],
+      "parts": 27,
+      "triangles": 886182,
+      "materials": [
+        {
+          "name": "role:frames",
+          "vertexColors": false,
+          "color": "34282a"
+        },
+        {
+          "name": "role:gadget",
+          "vertexColors": false,
+          "color": "28272d"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:pack_edge",
+          "vertexColors": false,
+          "color": "251e1c"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "d79b73"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:bottom",
+          "vertexColors": false,
+          "color": "34333d"
+        },
+        {
+          "name": "role:bottom_trim",
+          "vertexColors": false,
+          "color": "24242d"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "171517"
+        },
+        {
+          "name": "role:lips",
+          "vertexColors": false,
+          "color": "af5949"
+        },
+        {
+          "name": "eye:M5",
+          "vertexColors": false,
+          "color": "ffffff"
+        },
+        {
+          "name": "role:mouth",
+          "vertexColors": false,
+          "color": "381b23"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "d79b73"
+        },
+        {
+          "name": "role:teeth",
+          "vertexColors": false,
+          "color": "f2e4cd"
+        },
+        {
+          "name": "role:tongue",
+          "vertexColors": false,
+          "color": "a55259"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "171517"
+        },
+        {
+          "name": "role:lace",
+          "vertexColors": false,
+          "color": "ae936c"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:shoe",
+          "vertexColors": false,
+          "color": "824049"
+        },
+        {
+          "name": "role:sole",
+          "vertexColors": false,
+          "color": "222027"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:badge",
+          "vertexColors": false,
+          "color": "cba953"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top",
+          "vertexColors": false,
+          "color": "7d3949"
+        },
+        {
+          "name": "role:top_trim",
+          "vertexColors": false,
+          "color": "6f3240"
+        }
+      ]
+    },
+    {
+      "key": "F1",
+      "categories": [
+        "acc",
+        "body",
+        "bottom",
+        "face",
+        "hair",
+        "shoes",
+        "top"
+      ],
+      "parts": 33,
+      "triangles": 934066,
+      "materials": [
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:pack",
+          "vertexColors": false,
+          "color": "49362d"
+        },
+        {
+          "name": "role:pack_edge",
+          "vertexColors": false,
+          "color": "251e1c"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "d98763"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:bottom",
+          "vertexColors": false,
+          "color": "34333d"
+        },
+        {
+          "name": "role:bottom_trim",
+          "vertexColors": false,
+          "color": "24242d"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "eye:F1",
+          "vertexColors": false,
+          "color": "ffffff"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "40261c"
+        },
+        {
+          "name": "role:lips",
+          "vertexColors": false,
+          "color": "af5949"
+        },
+        {
+          "name": "role:mouth",
+          "vertexColors": false,
+          "color": "381b23"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "d98763"
+        },
+        {
+          "name": "role:teeth",
+          "vertexColors": false,
+          "color": "f2e4cd"
+        },
+        {
+          "name": "role:tongue",
+          "vertexColors": false,
+          "color": "a55259"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "40261c"
+        },
+        {
+          "name": "role:hair_high",
+          "vertexColors": false,
+          "color": "472a20"
+        },
+        {
+          "name": "role:lace",
+          "vertexColors": false,
+          "color": "ae936c"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:shoe",
+          "vertexColors": false,
+          "color": "51362b"
+        },
+        {
+          "name": "role:sole",
+          "vertexColors": false,
+          "color": "222027"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:badge",
+          "vertexColors": false,
+          "color": "cba953"
+        },
+        {
+          "name": "role:lining",
+          "vertexColors": false,
+          "color": "9d6715"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:string",
+          "vertexColors": false,
+          "color": "b2a080"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top",
+          "vertexColors": false,
+          "color": "d18a20"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top_trim",
+          "vertexColors": false,
+          "color": "bb7b1b"
+        }
+      ]
+    },
+    {
+      "key": "F2",
+      "categories": [
+        "acc",
+        "body",
+        "bottom",
+        "face",
+        "hair",
+        "shoes",
+        "top"
+      ],
+      "parts": 33,
+      "triangles": 911622,
+      "materials": [
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:pack",
+          "vertexColors": false,
+          "color": "49362d"
+        },
+        {
+          "name": "role:pack_edge",
+          "vertexColors": false,
+          "color": "251e1c"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "d79b73"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:bottom",
+          "vertexColors": false,
+          "color": "34333d"
+        },
+        {
+          "name": "role:bottom_trim",
+          "vertexColors": false,
+          "color": "24242d"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "eye:F2",
+          "vertexColors": false,
+          "color": "ffffff"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "46263f"
+        },
+        {
+          "name": "role:lips",
+          "vertexColors": false,
+          "color": "af5949"
+        },
+        {
+          "name": "role:mouth",
+          "vertexColors": false,
+          "color": "381b23"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "d79b73"
+        },
+        {
+          "name": "role:teeth",
+          "vertexColors": false,
+          "color": "f2e4cd"
+        },
+        {
+          "name": "role:tongue",
+          "vertexColors": false,
+          "color": "a55259"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "46263f"
+        },
+        {
+          "name": "role:hair_high",
+          "vertexColors": false,
+          "color": "4d2a46"
+        },
+        {
+          "name": "role:hair_tie",
+          "vertexColors": false,
+          "color": "c37955"
+        },
+        {
+          "name": "role:lace",
+          "vertexColors": false,
+          "color": "ae936c"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:shoe",
+          "vertexColors": false,
+          "color": "51362b"
+        },
+        {
+          "name": "role:sole",
+          "vertexColors": false,
+          "color": "222027"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:badge",
+          "vertexColors": false,
+          "color": "cba953"
+        },
+        {
+          "name": "role:lining",
+          "vertexColors": false,
+          "color": "6e4b7b"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:string",
+          "vertexColors": false,
+          "color": "b2a080"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top",
+          "vertexColors": false,
+          "color": "9366a5"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top_trim",
+          "vertexColors": false,
+          "color": "835b93"
+        }
+      ]
+    },
+    {
+      "key": "F3",
+      "categories": [
+        "acc",
+        "body",
+        "bottom",
+        "face",
+        "hair",
+        "shoes",
+        "top"
+      ],
+      "parts": 25,
+      "triangles": 924918,
+      "materials": [
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "63402e"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:bottom",
+          "vertexColors": false,
+          "color": "384459"
+        },
+        {
+          "name": "role:bottom_trim",
+          "vertexColors": false,
+          "color": "263448"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "eye:F3",
+          "vertexColors": false,
+          "color": "ffffff"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "171517"
+        },
+        {
+          "name": "role:lips",
+          "vertexColors": false,
+          "color": "af5949"
+        },
+        {
+          "name": "role:mouth",
+          "vertexColors": false,
+          "color": "381b23"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "63402e"
+        },
+        {
+          "name": "role:teeth",
+          "vertexColors": false,
+          "color": "f2e4cd"
+        },
+        {
+          "name": "role:tongue",
+          "vertexColors": false,
+          "color": "a55259"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "171517"
+        },
+        {
+          "name": "role:hair_high",
+          "vertexColors": false,
+          "color": "1a181a"
+        },
+        {
+          "name": "role:lace",
+          "vertexColors": false,
+          "color": "ae936c"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:shoe",
+          "vertexColors": false,
+          "color": "ded5c7"
+        },
+        {
+          "name": "role:sole",
+          "vertexColors": false,
+          "color": "222027"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:badge",
+          "vertexColors": false,
+          "color": "cba953"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top",
+          "vertexColors": false,
+          "color": "cb5149"
+        },
+        {
+          "name": "role:top_trim",
+          "vertexColors": false,
+          "color": "b64840"
+        }
+      ]
+    },
+    {
+      "key": "F4",
+      "categories": [
+        "acc",
+        "body",
+        "bottom",
+        "face",
+        "hair",
+        "shoes",
+        "top"
+      ],
+      "parts": 32,
+      "triangles": 925242,
+      "materials": [
+        {
+          "name": "role:frames",
+          "vertexColors": false,
+          "color": "34282a"
+        },
+        {
+          "name": "role:gadget",
+          "vertexColors": false,
+          "color": "28272d"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:pack_edge",
+          "vertexColors": false,
+          "color": "251e1c"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "c27b51"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:bottom",
+          "vertexColors": false,
+          "color": "53525b"
+        },
+        {
+          "name": "role:bottom_trim",
+          "vertexColors": false,
+          "color": "24242d"
+        },
+        {
+          "name": "eye:F4",
+          "vertexColors": false,
+          "color": "ffffff"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "40261c"
+        },
+        {
+          "name": "role:lips",
+          "vertexColors": false,
+          "color": "af5949"
+        },
+        {
+          "name": "role:mouth",
+          "vertexColors": false,
+          "color": "381b23"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "c27b51"
+        },
+        {
+          "name": "role:teeth",
+          "vertexColors": false,
+          "color": "f2e4cd"
+        },
+        {
+          "name": "role:tongue",
+          "vertexColors": false,
+          "color": "a55259"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "40261c"
+        },
+        {
+          "name": "role:hair_high",
+          "vertexColors": false,
+          "color": "472a20"
+        },
+        {
+          "name": "role:lace",
+          "vertexColors": false,
+          "color": "ae936c"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:shoe",
+          "vertexColors": false,
+          "color": "ded5c7"
+        },
+        {
+          "name": "role:sole",
+          "vertexColors": false,
+          "color": "222027"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:badge",
+          "vertexColors": false,
+          "color": "cba953"
+        },
+        {
+          "name": "role:lining",
+          "vertexColors": false,
+          "color": "284d40"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:string",
+          "vertexColors": false,
+          "color": "b2a080"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top",
+          "vertexColors": false,
+          "color": "386958"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top_trim",
+          "vertexColors": false,
+          "color": "315d4e"
+        }
+      ]
+    },
+    {
+      "key": "F5",
+      "categories": [
+        "acc",
+        "body",
+        "bottom",
+        "face",
+        "hair",
+        "shoes",
+        "top"
+      ],
+      "parts": 27,
+      "triangles": 900830,
+      "materials": [
+        {
+          "name": "role:frames",
+          "vertexColors": false,
+          "color": "34282a"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "e3b291"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:bottom",
+          "vertexColors": false,
+          "color": "34333d"
+        },
+        {
+          "name": "role:bottom_trim",
+          "vertexColors": false,
+          "color": "24242d"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "eye:F5",
+          "vertexColors": false,
+          "color": "ffffff"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "773d24"
+        },
+        {
+          "name": "role:lips",
+          "vertexColors": false,
+          "color": "af5949"
+        },
+        {
+          "name": "role:mouth",
+          "vertexColors": false,
+          "color": "381b23"
+        },
+        {
+          "name": "role:skin",
+          "vertexColors": true,
+          "color": "e3b291"
+        },
+        {
+          "name": "role:teeth",
+          "vertexColors": false,
+          "color": "f2e4cd"
+        },
+        {
+          "name": "role:tongue",
+          "vertexColors": false,
+          "color": "a55259"
+        },
+        {
+          "name": "role:hair",
+          "vertexColors": false,
+          "color": "773d24"
+        },
+        {
+          "name": "role:lace",
+          "vertexColors": false,
+          "color": "ae936c"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:shoe",
+          "vertexColors": false,
+          "color": "824049"
+        },
+        {
+          "name": "role:sole",
+          "vertexColors": false,
+          "color": "222027"
+        },
+        {
+          "name": "role:stitch",
+          "vertexColors": false,
+          "color": "9d7750"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:badge",
+          "vertexColors": false,
+          "color": "cba953"
+        },
+        {
+          "name": "role:metal",
+          "vertexColors": false,
+          "color": "b3894e"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top",
+          "vertexColors": false,
+          "color": "303f5c"
+        },
+        {
+          "name": "role:tee",
+          "vertexColors": false,
+          "color": "ddd0b8"
+        },
+        {
+          "name": "role:top_trim",
+          "vertexColors": false,
+          "color": "2a3752"
+        }
+      ]
+    }
+  ],
+  "wardrobe": [
+    {
+      "key": "M1",
+      "cat": "hair",
+      "opt": "crop",
+      "parts": 1
+    },
+    {
+      "key": "M1",
+      "cat": "hair",
+      "opt": "curly",
+      "parts": 2
+    },
+    {
+      "key": "M1",
+      "cat": "hair",
+      "opt": "quiff",
+      "parts": 1
+    },
+    {
+      "key": "M1",
+      "cat": "hair",
+      "opt": "sidepart",
+      "parts": 1
+    },
+    {
+      "key": "M1",
+      "cat": "hair",
+      "opt": "waves",
+      "parts": 1
+    },
+    {
+      "key": "M1",
+      "cat": "top",
+      "opt": "Crewneck",
+      "parts": 4
+    },
+    {
+      "key": "M1",
+      "cat": "top",
+      "opt": "Pullover",
+      "parts": 8
+    },
+    {
+      "key": "M1",
+      "cat": "top",
+      "opt": "Varsity",
+      "parts": 6
+    },
+    {
+      "key": "M1",
+      "cat": "top",
+      "opt": "ZipHoodie",
+      "parts": 9
+    },
+    {
+      "key": "M1",
+      "cat": "bottom",
+      "opt": "Cargo",
+      "parts": 3
+    },
+    {
+      "key": "M1",
+      "cat": "bottom",
+      "opt": "Jeans",
+      "parts": 3
+    },
+    {
+      "key": "M1",
+      "cat": "bottom",
+      "opt": "Joggers",
+      "parts": 2
+    },
+    {
+      "key": "M1",
+      "cat": "shoes",
+      "opt": "Boots",
+      "parts": 5
+    },
+    {
+      "key": "M1",
+      "cat": "shoes",
+      "opt": "HighTops",
+      "parts": 6
+    },
+    {
+      "key": "M1",
+      "cat": "shoes",
+      "opt": "Sneakers",
+      "parts": 6
+    },
+    {
+      "key": "M1",
+      "cat": "acc",
+      "opt": "Backpack",
+      "parts": 4
+    },
+    {
+      "key": "M1",
+      "cat": "acc",
+      "opt": "Earrings",
+      "parts": 1
+    },
+    {
+      "key": "M1",
+      "cat": "acc",
+      "opt": "Glasses",
+      "parts": 2
+    },
+    {
+      "key": "M1",
+      "cat": "acc",
+      "opt": "Headphones",
+      "parts": 2
+    },
+    {
+      "key": "M1",
+      "cat": "acc",
+      "opt": "Watch",
+      "parts": 4
+    },
+    {
+      "key": "F1",
+      "cat": "hair",
+      "opt": "bob",
+      "parts": 1
+    },
+    {
+      "key": "F1",
+      "cat": "hair",
+      "opt": "bun",
+      "parts": 2
+    },
+    {
+      "key": "F1",
+      "cat": "hair",
+      "opt": "long",
+      "parts": 2
+    },
+    {
+      "key": "F1",
+      "cat": "hair",
+      "opt": "ponytail",
+      "parts": 3
+    },
+    {
+      "key": "F1",
+      "cat": "hair",
+      "opt": "puff",
+      "parts": 2
+    },
+    {
+      "key": "F1",
+      "cat": "top",
+      "opt": "Crewneck",
+      "parts": 4
+    },
+    {
+      "key": "F1",
+      "cat": "top",
+      "opt": "Pullover",
+      "parts": 8
+    },
+    {
+      "key": "F1",
+      "cat": "top",
+      "opt": "Varsity",
+      "parts": 6
+    },
+    {
+      "key": "F1",
+      "cat": "top",
+      "opt": "ZipHoodie",
+      "parts": 9
+    },
+    {
+      "key": "F1",
+      "cat": "bottom",
+      "opt": "Cargo",
+      "parts": 3
+    },
+    {
+      "key": "F1",
+      "cat": "bottom",
+      "opt": "Jeans",
+      "parts": 3
+    },
+    {
+      "key": "F1",
+      "cat": "bottom",
+      "opt": "Joggers",
+      "parts": 2
+    },
+    {
+      "key": "F1",
+      "cat": "shoes",
+      "opt": "Boots",
+      "parts": 5
+    },
+    {
+      "key": "F1",
+      "cat": "shoes",
+      "opt": "HighTops",
+      "parts": 6
+    },
+    {
+      "key": "F1",
+      "cat": "shoes",
+      "opt": "Sneakers",
+      "parts": 6
+    },
+    {
+      "key": "F1",
+      "cat": "acc",
+      "opt": "Backpack",
+      "parts": 4
+    },
+    {
+      "key": "F1",
+      "cat": "acc",
+      "opt": "Earrings",
+      "parts": 1
+    },
+    {
+      "key": "F1",
+      "cat": "acc",
+      "opt": "Glasses",
+      "parts": 2
+    },
+    {
+      "key": "F1",
+      "cat": "acc",
+      "opt": "Headphones",
+      "parts": 2
+    },
+    {
+      "key": "F1",
+      "cat": "acc",
+      "opt": "Watch",
+      "parts": 4
+    }
+  ],
+  "interaction": {
+    "neutral": true,
+    "references": [
+      "reverse",
+      "stage",
+      "wide"
+    ],
+    "rotation": true,
+    "laptopLayout": {
+      "width": 1366,
+      "horizontalOverflow": false,
+      "canvas": 1028
+    }
+  },
+  "errors": [],
+  "renderer": {
+    "render": {
+      "frame": 1424,
+      "calls": 33,
+      "triangles": 957370,
+      "points": 0,
+      "lines": 0
+    },
+    "memory": {
+      "geometries": 212,
+      "textures": 14
+    }
+  }
+}

@@ -2,6 +2,13 @@
 
 Older entries moved from HANDOFF.md under its 20-entry rule. Newest first.
 
+### 2026-11-05 — Claude Code — art loop
+- Did: raised run speed to 5.8 after the owner's playtest. Switched Trivia to the owner's art loop: Codex builds real 3D assets from the concept images, Claude Code imports them, the owner playtests, and it repeats until he is satisfied.
+- Files: `Assets/_OneMoreFloor/Data/`, `HANDOFF.md`, `docs/`.
+- Other agent needs to know: see your updated request above. Don't build the grey kit from 2e for Trivia. Add a log entry listing what's ready so Claude Code can import it.
+- Owner to check: run Codex with the message from chat.
+- Next: Codex builds the first round. Claude Code imports it into a scene the owner can walk around, then does steps 4 and 5 between rounds.
+
 ### 2026-11-05 — Claude Code — build step 3
 - Did: built movement, the camera with scroll zoom and the `V` key, and 2-player networking, using the package's robot. Recorded Trivia's team voting rules in `docs/floors/trivia.md`. All 103 tests pass (82 EditMode, 21 PlayMode). In a real 2-player run, each player saw the other, and the host saw Player 2's movement and run animation.
 - Files: `Assets/_OneMoreFloor/Game/`, `Editor/`, `Tests/`, `Data/`, `Assets/Settings/PlayMode/`, `ProjectSettings/`, `AGENTS.md`, `HANDOFF.md`, `docs/`.

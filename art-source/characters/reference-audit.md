@@ -108,7 +108,11 @@ useful interaction code; replace the displayed geometry and calibrate its
 lighting. Publishing to that same private Claude Artifact requires a connection
 not exposed in this Codex session; a local browser preview can use the source.
 
-Proposed sequence, pending the owner's plan response:
+The owner authorised this sequence on 4 December 2026: "Just proceed with
+designing the characters for me. I want to see the preview at the end."
+The replacement preview and its visual findings are documented in
+`README.md` and `review-02/visual-review.md`. The sequence below records the
+approved scope; it is not a claim that the resulting likeness has been accepted.
 
 1. Reconstruct the teal man and mustard woman as the first two reference
    anchors. Compare silhouette and facial landmarks at matching views before
