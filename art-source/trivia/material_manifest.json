@@ -309,13 +309,12 @@
       "BaseColor": "T_Trivia_Ruby_BaseColor.png",
       "Normal": "T_Trivia_Ruby_Normal.png",
       "MetallicSmoothness": "T_Trivia_Ruby_MetallicSmoothness.png",
-      "Roughness": "T_Trivia_Ruby_Roughness.png",
-      "Emission": "T_Trivia_Ruby_Emission.png"
+      "Roughness": "T_Trivia_Ruby_Roughness.png"
     },
-    "metallic": 0.08,
-    "roughness": 0.22,
+    "metallic": 0.05,
+    "roughness": 0.15,
     "size": 64,
-    "emission_strength": 0.3199999928474426,
+    "emission_strength": 0.0,
     "surface_type": "button",
     "coat_weight": 0,
     "coat_roughness": 0.24
@@ -325,13 +324,12 @@
       "BaseColor": "T_Trivia_Sapphire_BaseColor.png",
       "Normal": "T_Trivia_Sapphire_Normal.png",
       "MetallicSmoothness": "T_Trivia_Sapphire_MetallicSmoothness.png",
-      "Roughness": "T_Trivia_Sapphire_Roughness.png",
-      "Emission": "T_Trivia_Sapphire_Emission.png"
+      "Roughness": "T_Trivia_Sapphire_Roughness.png"
     },
-    "metallic": 0.08,
-    "roughness": 0.22,
+    "metallic": 0.05,
+    "roughness": 0.15,
     "size": 64,
-    "emission_strength": 0.3199999928474426,
+    "emission_strength": 0.0,
     "surface_type": "button",
     "coat_weight": 0,
     "coat_roughness": 0.24
@@ -341,13 +339,12 @@
       "BaseColor": "T_Trivia_Emerald_BaseColor.png",
       "Normal": "T_Trivia_Emerald_Normal.png",
       "MetallicSmoothness": "T_Trivia_Emerald_MetallicSmoothness.png",
-      "Roughness": "T_Trivia_Emerald_Roughness.png",
-      "Emission": "T_Trivia_Emerald_Emission.png"
+      "Roughness": "T_Trivia_Emerald_Roughness.png"
     },
-    "metallic": 0.08,
-    "roughness": 0.22,
+    "metallic": 0.05,
+    "roughness": 0.15,
     "size": 64,
-    "emission_strength": 0.3199999928474426,
+    "emission_strength": 0.0,
     "surface_type": "button",
     "coat_weight": 0,
     "coat_roughness": 0.24
@@ -357,13 +354,12 @@
       "BaseColor": "T_Trivia_Amber_BaseColor.png",
       "Normal": "T_Trivia_Amber_Normal.png",
       "MetallicSmoothness": "T_Trivia_Amber_MetallicSmoothness.png",
-      "Roughness": "T_Trivia_Amber_Roughness.png",
-      "Emission": "T_Trivia_Amber_Emission.png"
+      "Roughness": "T_Trivia_Amber_Roughness.png"
     },
-    "metallic": 0.08,
-    "roughness": 0.22,
+    "metallic": 0.05,
+    "roughness": 0.15,
     "size": 64,
-    "emission_strength": 0.3199999928474426,
+    "emission_strength": 0.0,
     "surface_type": "button",
     "coat_weight": 0,
     "coat_roughness": 0.24

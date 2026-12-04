@@ -306,7 +306,9 @@ For Trivia, the art loop in section 9 replaces this order. It still applies to l
 | Character rigs | Unity Humanoid rig. Auto-riggers handle clean human shapes; unusual bodies need manual rigging |
 
 ### Characters
-Decision: use the owner's existing Blender characters. Their look sets the art style, so environments are styled to match them, not the other way round.
+Decision (owner, 4 Dec 2026; it replaces "use the owner's existing Blender characters"): Claude Code models the player characters in Blender, a young man and a young woman in the style of the players in the Trivia concept images. They come with clothes, hair, skin colour and shoe options that every player can choose from. They follow the checklist below.
+
+Draft 1 (4 Dec 2026), for the owner to criticise before anything goes into the game (owner: "Don't actually build them yet"): 5 base designs per gender. Designs 1 and 2 of each are the four players in the concept images. Every design can take any of the 8 skin tones and 8 hair colours, 4 tops, 3 bottoms and 3 shoe styles (each with its own colours), and 5 accessories. They are shown in a private web configurator (an Artifact on the owner's claude.ai account). They are built by script in Blender (`tools/blender/characters/`); the page's source is in `tools/blender/characters/preview/`.
 
 Checklist before they go into the game:
 - [ ] **Rig:** a human-like skeleton that Unity's Humanoid type can map (hips, spine, head, arms, legs). Best: all characters share one skeleton, so every animation works on every character.
@@ -444,7 +446,7 @@ Three tracks run side by side:
 - **Claude Code:** all code.
 - **Codex + GPT-6 Astra:** art — Blender scripts for building pieces and exports, AI 3D tools for props and monsters.
 
-Folder ownership: Codex works only in `art-source/`, `tools/blender/` and `Assets/_OneMoreFloor/Art/`; Claude Code owns everything else; `HANDOFF.md` is shared. Current exception (owner, 26 Nov 2026): Claude Code builds the Trivia art in those folders until the owner hands it back to Codex. Only one agent runs at a time: each session starts by reading `HANDOFF.md` and ends with a new entry there and a commit.
+Folder ownership: Codex works only in `art-source/`, `tools/blender/` and `Assets/_OneMoreFloor/Art/`; Claude Code owns everything else; `HANDOFF.md` is shared. Current exceptions: Claude Code builds the Trivia art in those folders until the owner hands it back to Codex (owner, 26 Nov 2026), and the player characters with their clothing options (owner, 4 Dec 2026). Only one agent runs at a time: each session starts by reading `HANDOFF.md` and ends with a new entry there and a commit.
 
 Each phase ends at its **gate**. Each P0 step ends with a **Done when** check. Don't move on until it passes.
 
@@ -692,6 +694,10 @@ Concept images stay out of `Assets/`, where Unity would import every one. Name t
   - **The players' TV at the stage front is gone** (unnecessary). The podium camera keeps the same framing: it aims at a marker where the TV stood (`MK_PodiumCameraAim`).
   - **Sound effects are stored in plain Git**, not LFS: they are small, and LFS has a monthly budget. A `.gitattributes` in `Assets/_OneMoreFloor/Audio` sets this. Large art stays in LFS.
   - **Sync safety net widened.** `tools/homepc/sync.sh` also keeps files the home PC *changed* since the last sync, not only new ones. A sync had overwritten fresh setup output there, which was then rebuilt.
+- 4 Dec 2026 — Owner, after playtesting those fixes: "it seems fine for now". Next, in his words:
+  - **The rest of the sounds** (applause, right and wrong answer stings, button presses, music), from free CC0 libraries as before.
+  - **Host and audience: no Mixamo.** He thinks animation through Mixamo isn't ideal here: it is easier to model each character with its own pre-defined movement. This comes later.
+  - **Player characters come first.** Claude Code models a young man and a young woman in the style of the players in the Trivia concept images (`art-source/concept/floors/trivia/`): the same vibe and look, down to the details. Then come different clothes, hair styles, skin colours and shoes, and a way for each player to choose their gender, hair, skin colour and clothes. This replaces the earlier plan to use the owner's existing Blender characters (section 7). Claude Code builds this art too (see AGENTS.md).
 
 ---
 

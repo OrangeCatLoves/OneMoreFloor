@@ -50,10 +50,14 @@ namespace OneMoreFloor.Floors.Trivia
         [SerializeField, Min(0.5f), Tooltip("How close to a podium a player must stand to get into position with E, in metres.")]
         private float podiumReach = 2f;
 
+        [SerializeField, Tooltip("The floor's music and stings.")]
+        private TriviaSounds sounds;
+
         public float SecondsPerQuestion => secondsPerQuestion;
         public float RevealSeconds => revealSeconds;
         public float SecondsAfterEveryoneVoted => secondsAfterEveryoneVoted;
         public float PodiumReach => podiumReach;
+        public TriviaSounds Sounds => sounds;
 
         public Level ForLevel(int level) => levels[Mathf.Clamp(level - 1, 0, levels.Length - 1)];
 

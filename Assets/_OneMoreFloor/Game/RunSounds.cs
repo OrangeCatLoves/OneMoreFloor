@@ -15,7 +15,23 @@ namespace OneMoreFloor.Game
         [SerializeField, Range(0f, 1f)]
         private float heartLostVolume = 1f;
 
+        [SerializeField, Tooltip("The audience cheers when the team clears a floor.")]
+        private AudioClip floorCleared;
+
+        [SerializeField, Range(0f, 1f)]
+        private float floorClearedVolume = 0.8f;
+
+        [SerializeField, Tooltip("Plays when the team runs out of hearts.")]
+        private AudioClip gameOver;
+
+        [SerializeField, Range(0f, 1f)]
+        private float gameOverVolume = 1f;
+
         public AudioClip HeartLost => heartLost;
         public float HeartLostVolume => heartLostVolume;
+        public AudioClip FloorCleared => floorCleared;
+        public float FloorClearedVolume => floorClearedVolume;
+        public AudioClip GameOver => gameOver;
+        public float GameOverVolume => gameOverVolume;
     }
 }

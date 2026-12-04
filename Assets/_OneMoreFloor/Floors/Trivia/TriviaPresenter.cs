@@ -36,6 +36,7 @@ namespace OneMoreFloor.Floors.Trivia
         private TriviaRoom _room;
 
         private GameObject _worldRoot;
+        private TriviaAudio _audio;
         private TriviaBoard _bigScreen;
         private readonly TriviaBoard[] _podiumBoards = new TriviaBoard[TriviaFloor.PodiumCount];
         private readonly BoardView _screenView = new BoardView();
@@ -63,6 +64,10 @@ namespace OneMoreFloor.Floors.Trivia
             _floor = floor;
             for (int i = 0; i < _podiumViews.Length; i++)
                 _podiumViews[i] = new BoardView();
+
+            // Sounds don't need the room, so they work even if its boards can't be built.
+            _audio = new GameObject("TriviaAudio").AddComponent<TriviaAudio>();
+            _audio.Use(floor);
 
             try
             {
@@ -111,6 +116,8 @@ namespace OneMoreFloor.Floors.Trivia
                 Destroy(_hud.gameObject);
             if (_worldRoot != null)
                 Destroy(_worldRoot);
+            if (_audio != null)
+                Destroy(_audio.gameObject);
         }
 
         // ----- Podium: position and camera -----
@@ -206,6 +213,7 @@ namespace OneMoreFloor.Floors.Trivia
                 return;
             _myVote = answer;
             _floor.RequestVote(answer);
+            _audio.ButtonPressed();
         }
 
         // ----- Boards -----

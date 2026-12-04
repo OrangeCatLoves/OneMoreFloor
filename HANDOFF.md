@@ -25,6 +25,36 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 
 ## Log (newest first)
 
+### 2026-12-04 — Claude Code — Trivia's sounds; player characters, draft 1
+- Did:
+  - **Trivia's sounds**, all CC0 (sources and licences in `art-source/ASSET_LOG.csv`; cut and mixed by `tools/audio/build_sounds.py` in Blender):
+    - On a right answer, a sting, then applause. A tie plays the ask-again sound, and every answer press clicks.
+    - A jazz loop plays while the floor runs. A cheer plays when a floor is cleared, and a sting at game over.
+    - Code: `Floors/Trivia/TriviaAudio` with `Data/Floors/TriviaSounds.asset`, and `Game/Run/RunAudio` with `Data/RunSounds.asset`.
+    - The heart that ends the run plays the game-over sting instead of the heart sound: `RunManager.HeartsLost` now says whether it ends the run.
+    - Files in `Assets/_OneMoreFloor/Audio/` import by name (`Editor/AudioImportRules`): `SFX_` as mono, loaded fully into memory; `MUS_` as stereo, streamed.
+  - **FishNet prefab IDs.** `FloorSetup` now runs FishNet's *Refresh Default Prefabs* after rebuilding prefabs. A rebuilt RunManager had lost its `AssetPathHash`, which broke Play mode; an EditMode test now guards this.
+  - **The deeper button colours** (the rebuild left unfinished in the entry below) were rebuilt, and the owner playtested them: "seems fine for now".
+  - **Player characters, draft 1.** The owner asked for 5 young men and 5 young women in the Trivia concept's style, to criticise before anything goes into the game.
+    - Built by script in Blender (`tools/blender/characters/`, numpy only; see the docstrings):
+      - `sdf.py` models with signed-distance shapes and meshes them.
+      - `heads.py` has faces, beards and the 10 hair styles.
+      - `bodies.py` has the body, hands, 4 tops, 3 bottoms, 3 shoe styles and 5 accessories.
+      - `designs.py` has the 10 designs, 8 skin tones and 8 hair colours.
+      - `build_players.py` renders (`--stage lineup`, `closeup --keys M1,F5`, `outfits`) and exports (`--stage export`).
+    - The export writes `Temp/characters/web/male.glb` and `female.glb` (every option as a separate mesh named `category:option:part`), plus `characters.json`.
+    - The owner picks and combines them in a web configurator. It is a private Artifact on the owner's claude.ai account, titled "OneMoreFloor Cast". Its source and `package.sh` are in `tools/blender/characters/preview/`. Claude Code: find it with the Artifact tool's list, and publish to its URL so the owner's link stays the same.
+    - The faces were reworked after the first renders read as startled: bigger irises under a lower upper lid, a lower lid that rises in an arc (a smiling squint), a crescent smile with raised corners, softer brows, shorter chins, heads shown 1.15×, and lash lines on everyone.
+- Files: `Assets/_OneMoreFloor/` (Audio, Data, Editor, Floors/Trivia, Game, Game/Run, Tests), `Assets/DefaultPrefabObjects.asset`, `tools/audio/`, `tools/blender/characters/`, `tools/homepc/sync.sh`, `art-source/` (ASSET_LOG, trivia validation output), `docs/PROJECT_CONTEXT.md`, `AGENTS.md`, `CLAUDE.md`.
+- Checks:
+  - On the home PC: EditMode 110/110, PlayMode 35/35. The Trivia tests now also count every sound: right answer, applause, music, cheer, game over, and one heart sound per heart lost except the last.
+  - The configurator loads in about 3 s in headless Chrome with no script errors; screenshots checked.
+- Other agent needs to know: the owner extended Claude Code's exception to the player characters (AGENTS.md). Codex: leave `tools/blender/characters/` alone.
+- Owner to check:
+  - The configurator: which designs, hair, clothes and colours to keep, and what to change.
+  - The Trivia sounds, by ear, in the Floor Tester.
+- Next: draft 2 from the owner's notes. Then the chosen characters go into the game: rig, Humanoid avatar, the in-lobby wardrobe and networking. Then the host and audience: modelled characters with set movements (owner: not Mixamo). Then the lobby and the lift ride.
+
 ### 2026-12-04 — Claude Code — owner's round-3 notes: z-fighting, jitter, prompt, symbols, heart sound, TV
 - Did: the six things the owner asked for after playing round 3.
   - **Lift-door z-fighting.** The doorway's gold lining was flush with the wall's faces. It now stands 6 mm proud of them and 5 mm into the opening, and the door leaves sit 5 mm off the floor. A new room check, `NoSurfacesFlicker` (`Tests/EditMode/RoomChecks/SurfaceFights.cs`), finds any two visible surfaces built into one plane where they overlap.

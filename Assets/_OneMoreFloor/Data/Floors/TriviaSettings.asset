@@ -25,4 +25,6 @@ MonoBehaviour:
   heartsForNoAnswer: 1
   heartsForRepeatedTie: 1
   tieRepeats: 1
+  secondsAfterEveryoneVoted: 1
   podiumReach: 2
+  sounds: {fileID: 11400000, guid: 5952d074266c198449000392d62a5d09, type: 2}

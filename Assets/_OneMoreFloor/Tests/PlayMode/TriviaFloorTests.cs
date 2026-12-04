@@ -165,6 +165,13 @@ namespace OneMoreFloor.Tests.PlayMode
             yield return StartFloor(level, questions);
             yield return GetIntoPositionAndStart();
 
+            // Owner, 4 Dec 2026: the show's music, a sting and applause for right answers, a cheer when cleared.
+            TriviaAudio audio = Object.FindAnyObjectByType<TriviaAudio>();
+            RunAudio runAudio = Object.FindAnyObjectByType<RunAudio>();
+            Assert.That(audio, Is.Not.Null, "The presenter should add Trivia's sound player.");
+            Assert.That(runAudio, Is.Not.Null, "The run should add its sound player.");
+            Assert.That(audio.MusicPlaying, Is.True, "The music plays while the floor is on.");
+
             RunManager run = RunManager.Instance;
             int asked = 0;
             yield return AnswerEveryQuestion(() =>
@@ -176,6 +183,10 @@ namespace OneMoreFloor.Tests.PlayMode
             Assert.That(asked, Is.EqualTo(questions), $"Level {level} asks {questions} questions.");
             Assert.That(run.FloorsCleared, Is.EqualTo(1));
             Assert.That(run.Hearts, Is.EqualTo(run.StartingHearts), "Right answers cost nothing.");
+            Assert.That(audio.RightAnswerSounds, Is.EqualTo(questions), "One right-answer sting per question.");
+            Assert.That(audio.ApplauseSounds, Is.EqualTo(questions), "The audience applauds every right answer.");
+            Assert.That(runAudio.HeartSoundsPlayed, Is.EqualTo(0), "No heart lost, no heart sound.");
+            yield return Until(() => runAudio.FloorClearedSounds == 1, "The audience cheers when the floor is cleared.");
             Assert.That(_floor.Stage, Is.EqualTo(TriviaStage.Finished));
             yield return Until(() => !_player.IsHeld, "The player gets control back when the floor is cleared.");
         }
@@ -202,6 +213,10 @@ namespace OneMoreFloor.Tests.PlayMode
 
             Assert.That(run.Hearts, Is.EqualTo(0));
             Assert.That(floorsPlayed, Is.EqualTo((startingHearts + questions - 1) / questions), "Hearts drain 1 per unanswered question.");
+            RunAudio runAudio = Object.FindAnyObjectByType<RunAudio>();
+            yield return Until(() => runAudio.GameOverSounds == 1, "The game-over sting plays when the hearts run out.");
+            Assert.That(runAudio.HeartSoundsPlayed, Is.EqualTo(startingHearts - 1),
+                "One heart-lost sound per heart lost; the last one plays the game-over sting instead.");
             yield return Until(() => run.Phase == RunPhase.Results, "Game over leads to the results.", 15f);
             Assert.That(run.FloorsCleared, Is.EqualTo(floorsPlayed - 1));
         }

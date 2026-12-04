@@ -16,6 +16,10 @@ cd "$(git rev-parse --show-toplevel)"
 source tools/homepc/common.sh
 SYNC_DIRS=(Assets Packages ProjectSettings docs tools art-source)
 SYNC_MARKER='C:\OneMoreFloorTools\last-sync'
+# The home PC's files (path, size, time) as they were when the last sync finished. A file there that differs
+# from this list, or isn't on it, was made or changed on the PC since. (Times alone can't tell: files sent
+# from here keep this laptop's times.)
+SYNC_STATE='Temp/homepc-sync-state.txt'
 discard=0
 if [ "${1:-}" = "--discard-pc-changes" ]; then discard=1; fi
 
@@ -45,14 +49,20 @@ last_sync="${last_sync:-0}"
 # --discard-pc-changes.
 : > "$work/fetch.txt"; : > "$work/delete.txt"; : > "$work/kept.txt"
 
-# Files changed on the home PC since the last sync (e.g. a setup step or a bake there, not pulled back yet)
-# aren't overwritten with this laptop's older copies: they're kept and listed too. Comparing against the
-# PC's own clock (its last-sync mark), not this laptop's.
-if [ "$discard" -eq 0 ] && [ "$last_sync" -gt 0 ]; then
+# Files made or changed on the home PC since the last sync (e.g. a setup step or a bake there, not pulled back
+# yet): different from the saved list, or not on it. Without a saved list (first sync), the PC's last-sync mark.
+if [ -f "$SYNC_STATE" ]; then
+    LC_ALL=C comm -23 "$work/remote.txt" <(LC_ALL=C sort "$SYNC_STATE") | cut -f1 | LC_ALL=C sort > "$work/pc-changed.txt"
+else
+    awk -F'\t' -v last="$last_sync" 'last + 0 > 0 && $3 + 0 > last + 0 { print $1 }' "$work/remote.txt" | LC_ALL=C sort > "$work/pc-changed.txt"
+fi
+
+# Those aren't overwritten with this laptop's copies: they're kept and listed.
+if [ "$discard" -eq 0 ]; then
     : > "$work/send-checked.txt"
-    awk -F'	' -v last="$last_sync" -v kept="$work/kept.txt" -v send="$work/send-checked.txt" '
-        FILENAME == ARGV[1] { changed[$1] = ($3 + 0 > last + 0); next }
-        { if (changed[$0]) print >> kept; else print >> send }' "$work/remote.txt" "$work/send.txt"
+    awk -v kept="$work/kept.txt" -v send="$work/send-checked.txt" '
+        FILENAME == ARGV[1] { changed[$0] = 1; next }
+        { if ($0 in changed) print >> kept; else print >> send }' "$work/pc-changed.txt" "$work/send.txt"
     mv "$work/send-checked.txt" "$work/send.txt"
 fi
 
@@ -61,8 +71,7 @@ while IFS= read -r path; do
         echo "$path" >> "$work/fetch.txt"
         continue
     fi
-    modified="$(awk -F'\t' -v p="$path" '$1 == p { print $3; exit }' "$work/remote.txt")"
-    if [ "$discard" -eq 0 ] && [ "$last_sync" -gt 0 ] && [ "${modified:-0}" -gt "$last_sync" ]; then
+    if [ "$discard" -eq 0 ] && grep -qxF "$path" "$work/pc-changed.txt"; then
         echo "$path" >> "$work/kept.txt"
     else
         echo "$path" >> "$work/delete.txt"
@@ -89,8 +98,17 @@ if [ "$delete_count" -gt 0 ]; then
 fi
 
 kept_count=$(wc -l < "$work/kept.txt")
-# The "last sync" mark moves on only when nothing was kept: kept files stay protected on later syncs too,
-# until they are pulled back or discarded with --discard-pc-changes.
+# The saved list: the PC's files now. Kept files keep their old entry (or none), so they stay protected on
+# later syncs too, until they are pulled back or replaced with --discard-pc-changes.
+{
+    awk -F'\t' 'FILENAME == ARGV[1] { drop[$0] = 1; next } !($1 in drop)' <(cat "$work/delete.txt" "$work/send.txt" "$work/kept.txt") "$work/remote.txt"
+    awk -F'\t' 'FILENAME == ARGV[1] { want[$0] = 1; next } ($1 in want)' "$work/send.txt" "$work/local.txt"
+    if [ -f "$SYNC_STATE" ]; then
+        awk -F'\t' 'FILENAME == ARGV[1] { want[$0] = 1; next } ($1 in want)' "$work/kept.txt" "$SYNC_STATE"
+    fi
+} | LC_ALL=C sort > "$work/state.txt"
+mkdir -p "$(dirname "$SYNC_STATE")" && mv "$work/state.txt" "$SYNC_STATE"
+# The PC's mark is only the fallback for a laptop without a saved list.
 if [ "$kept_count" -eq 0 ]; then
     echo "Set-Content -LiteralPath '$SYNC_MARKER' -Value (Get-Date -Format o)" | run_remote_powershell > /dev/null
 fi

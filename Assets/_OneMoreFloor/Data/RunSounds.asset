@@ -14,3 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: OneMoreFloor.Game::OneMoreFloor.Game.RunSounds
   heartLost: {fileID: 8300000, guid: 4126e2bfce68b90408aa7df7519bf967, type: 3}
   heartLostVolume: 1
+  floorCleared: {fileID: 8300000, guid: 429f6f657c644774d8916e130612c805, type: 3}
+  floorClearedVolume: 0.8
+  gameOver: {fileID: 8300000, guid: f7b0e73d68cebbd4f883ca52e2f95acb, type: 3}
+  gameOverVolume: 1

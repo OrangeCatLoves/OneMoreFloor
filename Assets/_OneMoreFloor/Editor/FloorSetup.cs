@@ -20,6 +20,7 @@ namespace OneMoreFloor.EditorTools
     public static class FloorSetup
     {
         public const string RunBootstrapPrefabPath = "Assets/_OneMoreFloor/Game/Run/RunBootstrap.prefab";
+        private const string RefreshPrefabsMenu = "Tools/Fish-Networking/Utility/Refresh Default Prefabs";
         public const string TriviaRoomScene = "Assets/_OneMoreFloor/Art/Floors/Trivia/Review/TriviaArtReview.unity";
 
         private const string FloorsDataFolder = "Assets/_OneMoreFloor/Data/Floors";
@@ -29,7 +30,8 @@ namespace OneMoreFloor.EditorTools
         private const string TriviaFloorPrefabPath = "Assets/_OneMoreFloor/Floors/Trivia/TriviaFloor.prefab";
         private const string RunManagerPrefabPath = "Assets/_OneMoreFloor/Game/Run/RunManager.prefab";
         private const string RunSoundsPath = "Assets/_OneMoreFloor/Data/RunSounds.asset";
-        private const string HeartLostClipPath = "Assets/_OneMoreFloor/Audio/SFX_HeartLost.ogg";
+        private const string TriviaSoundsPath = FloorsDataFolder + "/TriviaSounds.asset";
+        private const string AudioFolder = "Assets/_OneMoreFloor/Audio/";
 
         [MenuItem("OneMoreFloor/Setup/Run and Trivia Floor")]
         public static void Run()
@@ -38,6 +40,13 @@ namespace OneMoreFloor.EditorTools
             AssetDatabase.Refresh();
 
             TriviaSettings settings = LoadOrCreate<TriviaSettings>(TriviaSettingsPath);
+            TriviaSounds triviaSounds = LoadOrCreate<TriviaSounds>(TriviaSoundsPath);
+            SetClip(triviaSounds, "answerRight", "SFX_AnswerRight.ogg");
+            SetClip(triviaSounds, "applause", "SFX_Applause.ogg");
+            SetClip(triviaSounds, "askAgain", "SFX_AskAgain.ogg");
+            SetClip(triviaSounds, "buttonPress", "SFX_ButtonPress.ogg");
+            SetClip(triviaSounds, "music", "MUS_TriviaLoop.ogg");
+            Set(settings, "sounds", p => p.objectReferenceValue = triviaSounds);
             TextAsset questions = Load<TextAsset>(QuestionsPath);
 
             GameObject floorPrefab = SavePrefab(TriviaFloorPrefabPath, "TriviaFloor", true, go =>
@@ -61,11 +70,9 @@ namespace OneMoreFloor.EditorTools
             Set(trivia, "roomScene", p => p.stringValue = TriviaRoomScene);
 
             RunSounds sounds = LoadOrCreate<RunSounds>(RunSoundsPath);
-            Set(sounds, "heartLost", p =>
-            {
-                if (p.objectReferenceValue == null)
-                    p.objectReferenceValue = Load<AudioClip>(HeartLostClipPath);
-            });
+            SetClip(sounds, "heartLost", "SFX_HeartLost.ogg");
+            SetClip(sounds, "floorCleared", "SFX_FloorCleared.ogg");
+            SetClip(sounds, "gameOver", "SFX_GameOver.ogg");
 
             GameObject runPrefab = SavePrefab(RunManagerPrefabPath, "RunManager", true, go =>
             {
@@ -83,6 +90,11 @@ namespace OneMoreFloor.EditorTools
             SavePrefab(RunBootstrapPrefabPath, "RunBootstrap", false, go =>
                 Set(go.AddComponent<RunBootstrap>(), "runManagerPrefab", p => p.objectReferenceValue = runPrefab.GetComponent<RunManager>()));
 
+            AssetDatabase.SaveAssets();
+            // Rebuilt networked prefabs start without FishNet's asset path hash; its refresh sets the hashes and
+            // lists the prefabs. Without it, starting a run fails ("AssetPathHash is not set", 4 Dec 2026).
+            if (!EditorApplication.ExecuteMenuItem(RefreshPrefabsMenu))
+                throw new InvalidOperationException("Couldn't refresh FishNet's default prefabs.");
             AssetDatabase.SaveAssets();
             AddRunStarter(TriviaRoomScene);
             Debug.Log("FLOOR_SETUP_DONE");
@@ -133,6 +145,13 @@ namespace OneMoreFloor.EditorTools
                 throw new FileNotFoundException($"Missing {typeof(T).Name}.", path);
             return asset;
         }
+
+        // Fills an empty sound slot with a clip from the Audio folder; a clip the owner picked stays.
+        private static void SetClip(Object target, string field, string file) => Set(target, field, p =>
+        {
+            if (p.objectReferenceValue == null)
+                p.objectReferenceValue = Load<AudioClip>(AudioFolder + file);
+        });
 
         private static void Set(Object target, string field, Action<SerializedProperty> change)
         {

@@ -52,8 +52,8 @@ namespace OneMoreFloor.Game
 
         public static RunManager Instance { get; private set; }
 
-        /// <summary>Client side: hearts were just lost (amount, reason).</summary>
-        public event Action<int, string> HeartsLost;
+        /// <summary>Client side: hearts were just lost (amount, reason, whether that ended the run).</summary>
+        public event Action<int, string, bool> HeartsLost;
 
         public RunPhase Phase => (RunPhase)_phase.Value;
         public int Hearts => _hearts.Value;
@@ -154,7 +154,7 @@ namespace OneMoreFloor.Game
             if (_test != null && _test.unlimitedHearts)
             {
                 // A floor test with unlimited hearts: show the mistake, keep the hearts.
-                ObserversHeartsLost(amount, reason ?? string.Empty);
+                ObserversHeartsLost(amount, reason ?? string.Empty, false);
                 return;
             }
 
@@ -164,7 +164,7 @@ namespace OneMoreFloor.Game
 
             _teamLocked = true;
             Sync();
-            ObserversHeartsLost(lost, reason ?? string.Empty);
+            ObserversHeartsLost(lost, reason ?? string.Empty, _run.Phase == RunPhase.GameOver);
             if (_run.Phase == RunPhase.GameOver)
             {
                 if (_floor != null)
@@ -204,7 +204,7 @@ namespace OneMoreFloor.Game
         }
 
         [ObserversRpc]
-        private void ObserversHeartsLost(int amount, string reason) => HeartsLost?.Invoke(amount, reason);
+        private void ObserversHeartsLost(int amount, string reason, bool endsRun) => HeartsLost?.Invoke(amount, reason, endsRun);
 
         private IEnumerator EnterFloor()
         {
