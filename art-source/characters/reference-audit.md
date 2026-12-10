@@ -1,5 +1,7 @@
 # Player character reference audit - 4 December 2026
 
+> **Retired 10 December 2026:** the owner cancelled the Codex character work and requested deletion of all generated models. The observations below are historical; their proposed build/continuation steps are no longer authorised. See README.md.
+
 Pre-modelling analysis for the owner's replacement character-preview request.
 No character generator, model, material or preview application was changed by
 this audit. The owner rejected Claude Code's first draft. The request is for
@@ -137,3 +139,27 @@ of room-wide images. A 100% verifiable 3D recreation of every micro-detail is
 therefore not a supportable promise. Match the visible evidence closely, keep
 unseen reconstruction explicit, and do not report an indistinguishable result
 unless the comparisons actually justify it.
+
+## F1 facial measurement pass — 5 December 2026
+
+The owner rejected the focused F1 rebuild as well. The next iteration uses the
+same unmodified `reverse_03.png`, with a face crop at **x 1117, y 329, width 106,
+height 91** pixels. Dark-pixel pupil centroids in manually selected eye patches
+are approximately **(1131.82, 363.55)** and **(1148.45, 365.68)**. The separation
+is about **16.77 pixels**, with the near pupil about **2.14 pixels lower**. These
+are image measurements, not anatomical dimensions; the low pixel count gives
+substantial uncertainty to any inferred 3D ratio.
+
+The previous study placed the eyes too far apart relative to the smile and
+tilted their line in the wrong direction. The new head narrows their spacing,
+deepens the sockets, changes the nose/cheek/jaw profiles, raises the brows and
+widens and flattens the grin. The rear jaw now rises toward the ear. The eye
+surfaces, lids and upper lash share the actual fitted opening, and head posing
+transforms authored normals as well as positions.
+
+`build_portrait.py` records the projected model pupils. The comparison page
+scales and translates the rendered image using these two landmarks; it neither
+warps the face nor projects reference pixels onto the mesh. Matching two
+landmarks is a framing aid, **not evidence that the face is a faithful match**.
+The remaining visual differences and browser checks belong in
+`review-04/visual-review.md`.
