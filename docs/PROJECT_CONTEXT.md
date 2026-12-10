@@ -6,6 +6,7 @@ The single source of truth for what the game is and how it is built. Written for
 
 - **Status:** pre-production. Build steps 1 and 2c are done. Build step 3 (movement and camera) is built and waiting for the owner to try it. Trivia's logic (step 5a) is done: the owner playtested it (27 Nov 2026). Trivia's art round 3 is built, now with the Showtime Marquee lift; the Floor Tester plays one floor directly (section 11). The owner's 4 Dec 2026 notes (lift z-fighting, camera jitter, prompt, answer symbols, heart sound, players' TV) are done and wait for his playtest.
 - **Current focus:** Phase P0, on Trivia only (section 9). Next: CC0 audio, the Mixamo host and audience, and the lobby and lift ride. No backend work yet.
+- **Character art (owner, 10 Dec 2026):** the previous character work is cancelled and fully removed (repo, both machines, the private preview page). The owner's new brief is in section 7, Characters; Claude Code's plan for it waits for his OK.
 - **Conflicts:** if this file disagrees with the code or with the owner's latest instruction, stop and ask.
 
 ---
@@ -21,6 +22,7 @@ These rules are repeated in `AGENTS.md`, which Claude Code and Codex load automa
 - Don't ask the owner to do setup you can do yourself, such as creating folders. Do it and tell him the exact path.
 - The owner has handed technical decisions to the agents. Make them and report them. Design stays his.
 - **The owner designs the story, the setting and every floor's rules.** Never invent them. If something is missing or unclear, use a neutral placeholder and ask.
+- **Old character work cancelled (owner, 10 Dec 2026):** its models, generator scripts, preview pages and renders are all removed. Don't rebuild that cast or resume its workflow, and don't use the Trivia concept images as character reference (keep the images). The owner's new character brief is in `docs/PROJECT_CONTEXT.md` section 7 (Characters).
 - Ask before adding packages, assets, paid services or new top-level folders.
 - Never edit vendored code (`Assets/FishNet/`, `Assets/Starter Assets/`, third-party packages).
 - `docs/` belongs to the owner. Read it; edit it only when the owner asks or to record a notable change (see the rule on notable changes below).
@@ -306,11 +308,11 @@ For Trivia, the art loop in section 9 replaces this order. It still applies to l
 | Character rigs | Unity Humanoid rig. Auto-riggers handle clean human shapes; unusual bodies need manual rigging |
 
 ### Characters
-Decision (owner, 4 Dec 2026; it replaces "use the owner's existing Blender characters"): Claude Code models the player characters in Blender, a young man and a young woman in the style of the players in the Trivia concept images. They come with clothes, hair, skin colour and shoe options that every player can choose from. They follow the checklist below.
+Decision (owner, 10 Dec 2026): the previous character work is cancelled and removed: Claude Code's draft 1 and Codex's replacements, with their generators, preview pages, renders and exports, on both machines, and the private "OneMoreFloor Cast" page on Claude.ai. None of it had reached Unity. Don't regenerate it. The images in `art-source/concept/floors/trivia/` stay, but they are no longer character reference.
 
-Draft 1 (4 Dec 2026), for the owner to criticise before anything goes into the game (owner: "Don't actually build them yet"): 5 base designs per gender. Designs 1 and 2 of each are the four players in the concept images. Every design can take any of the 8 skin tones and 8 hair colours, 4 tops, 3 bottoms and 3 shoe styles (each with its own colours), and 5 accessories. They are shown in a private web configurator (an Artifact on the owner's claude.ai account). They are built by script in Blender (`tools/blender/characters/`); the page's source is in `tools/blender/characters/preview/`.
+New brief (owner, 10 Dec 2026), for Claude Code, in his words: "Build 5 distinct stylized mid-poly male base mannequins (lean, athletic, stocky, tall, compact) with believable proportions, varied silhouettes, matching Humanoid joint pivots, and swappable skin tones. Detect this Unity project's render pipeline first, use any available 3D tools or MCPs (like headless Blender) instead of building meshes in C#, and export clean FBXs. Add modular gear that fits all 5 bases without clipping via shared anchors and weights or blendshapes—3 hats (with hair hiding), 3 scarves, 3 shirts, 3 pants, and 2 pets—plus a quick Unity switcher to test combinations and catch joint or clipping issues." He reviews the result on a platform where he picks one of the 5 designs and the items. Claude Code's plan for it waits for his OK.
 
-Checklist before they go into the game:
+Checklist for the new characters:
 - [ ] **Rig:** a human-like skeleton that Unity's Humanoid type can map (hips, spine, head, arms, legs). Best: all characters share one skeleton, so every animation works on every character.
 - [ ] **Animations:** teammates and the third-person view show the character all the time, so it needs a full set — idle, walk, run, jump (take-off, in air, land), fall, climb, hit, knocked down, respawn, interact, aim and shoot, celebrate. Start with the animations from Unity's free character package (build step 2d); add a Humanoid pack with shooting animations for Monster Arena. Any Humanoid animation plays on any Humanoid rig.
 - [ ] **Materials:** Blender's node materials don't carry over to Unity. Bake them into texture images (colour, normal, roughness/metal), then rebuild them as URP materials.
@@ -446,7 +448,7 @@ Three tracks run side by side:
 - **Claude Code:** all code.
 - **Codex + GPT-6 Astra:** art — Blender scripts for building pieces and exports, AI 3D tools for props and monsters.
 
-Folder ownership: Codex works only in `art-source/`, `tools/blender/` and `Assets/_OneMoreFloor/Art/`; Claude Code owns everything else; `HANDOFF.md` is shared. Current exceptions: Claude Code builds the Trivia art in those folders until the owner hands it back to Codex (owner, 26 Nov 2026), and the player characters with their clothing options (owner, 4 Dec 2026). Only one agent runs at a time: each session starts by reading `HANDOFF.md` and ends with a new entry there and a commit.
+Folder ownership: Codex works only in `art-source/`, `tools/blender/` and `Assets/_OneMoreFloor/Art/`; Claude Code owns everything else; `HANDOFF.md` is shared. Current exception: Claude Code builds the Trivia art in those folders until the owner hands it back to Codex (owner, 26 Nov 2026). The former character-building exception was cancelled by the owner on 10 Dec 2026. Only one agent runs at a time: each session starts by reading `HANDOFF.md` and ends with a new entry there and a commit.
 
 Each phase ends at its **gate**. Each P0 step ends with a **Done when** check. Don't move on until it passes.
 

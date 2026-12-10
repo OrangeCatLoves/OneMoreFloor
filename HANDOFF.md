@@ -25,6 +25,21 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 
 ## Log (newest first)
 
+### 2026-12-10 — Claude Code — character clean slate; new brief received
+- Did: the owner asked for a clean slate before starting characters afresh.
+  - Committed the 10 Dec cleanup that was still uncommitted on the laptop: `tools/blender/characters/` and `art-source/characters/` (both agents' generators, previews and reviews), with the asset log's REMOVED notes.
+  - Removed what that cleanup couldn't reach:
+    - the private "OneMoreFloor Cast" page on Claude.ai (deleted with the owner's confirmation);
+    - on the home PC, `tools/blender/characters/`, `Temp/characters/` and 16 character build logs in `C:/OneMoreFloorTools/logs`;
+    - Claude Code's scratch copies.
+  - Checked that no character files are left in the repo, in `Assets/` or in `Temp/` on either machine. Unity's starter-package stand-in isn't ours and stays.
+  - The PC's address changed again, to 192.168.1.52. `~/.ssh/config` is updated, after confirming the SSH host key is the PC's.
+  - Render pipeline (the brief's first step): URP 17.3.0 (`Assets/Settings/PC_RPAsset`; `Mobile_RPAsset` on one quality level), linear colour, Unity 6000.3.28f1.
+- Files: `tools/blender/characters/` and `art-source/characters/` (deleted), `art-source/ASSET_LOG.csv`, `docs/PROJECT_CONTEXT.md`, `AGENTS.md`, `CLAUDE.md`.
+- Other agent needs to know: the old character work must not come back. The owner's new brief (5 male base mannequins, modular gear, a Unity switcher) is for Claude Code, and its plan waits for his OK.
+- Owner to check: the plan and questions in chat.
+- Next: once approved, one body fully working in Unity first, then all 5, then the gear, then the switcher and the fit checker.
+
 ### 2026-12-10 — Codex — character models erased; task cancelled
 - Did: the owner changed plans and explicitly requested erasure of all character models Codex built. Pulled latest, stopped the local character preview server and dedicated review browser, and deleted all 17 generated Blender sources/backups and GLB exports: the ten-character bundles, anchor/face studies and every focused F1 model. No further character refinement was performed after cancellation.
 - Files: local ignored models under `art-source/characters/preview/` deleted; character README and reference-audit status retired; model deletions recorded in `art-source/ASSET_LOG.csv`; this handoff/archive updated. Git history was not rewritten.
@@ -218,10 +233,3 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 - Checks: 1,549,521 imported triangles (+12.3%), 520 render objects, 25 materials/110 maps (17 sets 2K, 8 at 64px). All 179 source interaction/collision checks and 77 imported markers unchanged. Geometry/import/HDR audits pass; 82 EditMode + 22 PlayMode tests pass, none skipped, including saved lighting and first/third-person walking captures. Shared settings unchanged. Existing shared-seat FBX export warnings remain; imported bindings pass.
 - Owner to check: playtest still deferred. Saved comparisons show remaining procedural flower/ornament repetition, regular folds, darker reverse hall and engine reflection/sheen gaps. Performance is unproven. Differences are not all minor; the visual gate remains open.
 - Next: Claude Code has the local FBX, 110 maps/25 materials, 79 colliders, 16 buttons, 5 screens, stable markers and review/bake tools ready when integration is appropriate. Bespoke cloth/ornament, production reflections/LODs and laptop/two-player checks remain; reserve proportion changes for the owner's later feedback.
-
-### 2026-11-08 — Codex — Trivia art loop, refinement WIP
-- Did: continued the authorized refinement after pulling latest. Added heavier gathered curtains/tassels, cloth swags, carved leaves/rosettes, damask and varied surface roughness, padded seat backs, fabric bunting, detailed lamps, fluted urns and rebuilt bouquets. Reviewed iterations 17–21, rejected angular petals/stems and intersecting urn surfaces, and rerendered all three fixed reference views at 2x resolution. Room proportions remain unchanged as requested.
-- Files: `art-source/`, `tools/blender/`, `Assets/_OneMoreFloor/Art/`, `HANDOFF.md`. Current evidence: `art-source/renders/trivia/round-01/comparison-21_view-*.jpg` and `round-03/` before/after, close-up, Blender/Unity and walking captures. Scripts, evidence, provenance and reports are committed; model/maps/materials/review scene/probes and their metas remain local pending approval. Small evidence uses the existing scoped ordinary-Git exception because LFS quota remains exhausted.
-- Other agent needs to know: fixed a real review-lighting defect: independently baked reflection maps vanished on scene reload. They now serialize in Custom probe mode with an indoor fallback; both reloaded-scene validation and the walking test check this. All 179 source interaction/collision checks and all 77 imported marker positions/axes are unchanged. 1,379,764 Unity triangles (+46% from iteration 16), 520 render meshes, 25 materials, 106 maps (17 sets at 2K, 8 at 64px); 79 colliders/16 buttons/5 screens/43 lights. Blender/import audits pass; 82 EditMode + 22 PlayMode tests pass, none skipped. Shared graphics/settings assets are unchanged.
-- Owner to check: no playtest requested now; he explicitly deferred it. Review the saved comparisons when ready. Remaining gaps are documented candidly: repeated sculpted detail, botanical realism, cloth/URP material response, production indirect light, and unproven laptop performance. The original “only minor differences” gate is not claimed passed.
-- Next: continue from the owner's visual feedback; reserve room-proportion changes for his later playtest. Claude Code has the local FBX, maps/materials, stable reactive parts/markers/colliders, lighting sheet and corrected review scene available for integration when appropriate. Do not treat this WIP as art acceptance or a later build-step approval.
