@@ -25,6 +25,14 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 
 ## Log (newest first)
 
+### 2026-12-10 — Claude Code — mannequins: 5 bodies with faces, hair, shoes, trunks (WIP)
+- Did: built the mannequin generator (headless Blender on the home PC): one shared body template for all 5 bodies (Lean, Athletic, Stocky, Tall, Compact), Humanoid rig and weights, faces (eyes, lids, brows, ears, nose, lips), a hairstyle per body plus the Stocky beard, plain sneakers, base trunks, and the skin and eye textures. All 5 export to FBX and import in Unity as valid Humanoids that play the starter idle.
+- Files: `tools/blender/mannequins/` (the generator, `mq/` modules). The FBXs and textures exist only on the home PC (`Assets/_OneMoreFloor/Art/Shared/Characters/Mannequins/`); they are not committed yet because the issues below are still open.
+- Found in the Unity check, to fix next: (1) the trunks show on one leg only, because one leg's faces in the template are wound inward; build the trunks from the Body's corrected faces. (2) The chest plates read as breasts; flatten the pecs (`mq/body.py`, the pec box). (3) The ears pick up the eye material, because Unity's submesh order differs from Blender's; split Face into Face (skin), Eyes and Brows, one material each, and give the shoes a single swatch texture.
+- Other agent needs to know: Claude Code still owns the character work (owner, 10 Dec 2026), including inside `Assets/_OneMoreFloor/Art/`.
+- Owner to check: nothing yet. Screenshots of the 5 bodies follow once the 3 fixes above are in.
+- Next: the 3 fixes, re-export and Unity check, then the screenshot checkpoint, then gear (3 hats, 3 scarves, 3 shirts, 3 pants, 2 pets), the Unity switcher with the fit checker, and the web review page.
+
 ### 2026-12-10 — Claude Code — character clean slate; new brief received
 - Did: the owner asked for a clean slate before starting characters afresh.
   - Committed the 10 Dec cleanup that was still uncommitted on the laptop: `tools/blender/characters/` and `art-source/characters/` (both agents' generators, previews and reviews), with the asset log's REMOVED notes.

@@ -22,14 +22,14 @@ ATHLETIC = dict(
     hip_z=0.935, knee_z=0.505, ankle_z=0.085, hip_x=0.088, knee_x=0.098, ankle_x=0.104,
     thigh_r=0.084, knee_r=0.050, calf_r=0.056, ankle_r=0.034, quad=1.0, calf=1.0, adductor=1.0,
     # Torso: half-widths, half-depths and half-heights of the pelvis, waist, ribcage and shoulder girdle.
-    pelvis=(0.150, 0.110, 0.100), waist=(0.134, 0.102, 0.115), rib=(0.150, 0.118, 0.190), girdle=(0.172, 0.108, 0.090),
+    pelvis=(0.150, 0.110, 0.100), waist=(0.134, 0.102, 0.115), rib=(0.150, 0.118, 0.190), girdle=(0.172, 0.108, 0.092),
     pec=1.0, lat=1.0, glute=1.0, belly=0.0, trap=1.0, abs=1.0,
     # Arms (T-pose along +x).
     shoulder_z=1.470, shoulder_x=0.188, upper_arm=0.290, forearm=0.258, arm_r=0.054, forearm_r=0.046,
     wrist=(0.033, 0.023), delt=1.0, bicep=1.0,
     hand=1.08,
     # Neck and head.
-    neck_r=0.061, neck_front_z=1.497, neck_back_z=1.548, head_scale=1.0, eye_z=1.700, crown_z=1.820,
+    neck_r=0.055, neck_front_z=1.497, neck_back_z=1.548, head_scale=1.0, eye_z=1.700, crown_z=1.820,
 )
 
 SPECS = {
@@ -38,10 +38,10 @@ SPECS = {
                  hip_z=0.945, knee_z=0.512, hip_x=0.084, knee_x=0.092, ankle_x=0.098,
                  thigh_r=0.071, knee_r=0.044, calf_r=0.046, ankle_r=0.030, quad=0.55, calf=0.65, adductor=0.75,
                  pelvis=(0.136, 0.098, 0.098), waist=(0.116, 0.088, 0.118), rib=(0.130, 0.102, 0.188),
-                 girdle=(0.150, 0.094, 0.088), pec=0.4, lat=0.45, glute=0.8, trap=0.6, abs=0.4,
+                 girdle=(0.150, 0.094, 0.092), pec=0.4, lat=0.45, glute=0.8, trap=0.6, abs=0.4,
                  shoulder_z=1.462, shoulder_x=0.172, upper_arm=0.294, forearm=0.262, arm_r=0.043,
                  forearm_r=0.037, wrist=(0.029, 0.020), delt=0.65, bicep=0.45, hand=1.06,
-                 neck_r=0.052, neck_front_z=1.490, neck_back_z=1.543, eye_z=1.700, crown_z=1.812),
+                 neck_r=0.047, neck_front_z=1.490, neck_back_z=1.543, eye_z=1.700, crown_z=1.812),
     "Stocky": dict(ATHLETIC, label="Stocky", height=1.745,
                    hip_z=0.880, knee_z=0.478, hip_x=0.094, knee_x=0.106, ankle_x=0.112,
                    thigh_r=0.098, knee_r=0.058, calf_r=0.066, ankle_r=0.039, quad=1.1, calf=1.1, adductor=1.2,
@@ -49,23 +49,23 @@ SPECS = {
                    girdle=(0.188, 0.118, 0.092), pec=0.8, lat=0.9, glute=1.1, belly=1.0, trap=1.4, abs=0.0,
                    shoulder_z=1.405, shoulder_x=0.200, upper_arm=0.272, forearm=0.244, arm_r=0.062,
                    forearm_r=0.054, wrist=(0.038, 0.027), delt=1.15, bicep=0.9, hand=1.12,
-                   neck_r=0.072, neck_front_z=1.432, neck_back_z=1.480, head_scale=1.03, eye_z=1.628, crown_z=1.745),
+                   neck_r=0.065, neck_front_z=1.432, neck_back_z=1.480, head_scale=1.03, eye_z=1.628, crown_z=1.745),
     "Tall": dict(ATHLETIC, label="Tall", height=1.95,
                  hip_z=1.018, knee_z=0.548, ankle_z=0.088, hip_x=0.088, knee_x=0.096, ankle_x=0.102,
                  thigh_r=0.080, knee_r=0.049, calf_r=0.052, ankle_r=0.033, quad=0.85, calf=0.9, adductor=0.9,
                  pelvis=(0.146, 0.106, 0.104), waist=(0.128, 0.096, 0.125), rib=(0.144, 0.110, 0.200),
-                 girdle=(0.168, 0.102, 0.094), pec=0.75, lat=0.8, glute=0.9, trap=0.85, abs=0.7,
+                 girdle=(0.168, 0.102, 0.092), pec=0.75, lat=0.8, glute=0.9, trap=0.85, abs=0.7,
                  shoulder_z=1.585, shoulder_x=0.186, upper_arm=0.312, forearm=0.278, arm_r=0.050,
                  forearm_r=0.043, wrist=(0.032, 0.022), delt=0.9, bicep=0.8, hand=1.10,
-                 neck_r=0.059, neck_front_z=1.612, neck_back_z=1.665, head_scale=1.02, eye_z=1.828, crown_z=1.950),
+                 neck_r=0.053, neck_front_z=1.612, neck_back_z=1.665, head_scale=1.02, eye_z=1.828, crown_z=1.950),
     "Compact": dict(ATHLETIC, label="Compact", height=1.68,
                     hip_z=0.838, knee_z=0.455, ankle_z=0.082, hip_x=0.090, knee_x=0.100, ankle_x=0.106,
                     thigh_r=0.087, knee_r=0.052, calf_r=0.059, ankle_r=0.035, quad=1.0, calf=1.05, adductor=1.0,
                     pelvis=(0.152, 0.112, 0.098), waist=(0.142, 0.108, 0.108), rib=(0.154, 0.120, 0.172),
-                    girdle=(0.176, 0.110, 0.086), pec=0.9, lat=0.95, glute=1.0, belly=0.3, trap=1.15, abs=0.5,
+                    girdle=(0.176, 0.110, 0.092), pec=0.9, lat=0.95, glute=1.0, belly=0.3, trap=1.15, abs=0.5,
                     shoulder_z=1.345, shoulder_x=0.188, upper_arm=0.268, forearm=0.238, arm_r=0.056,
                     forearm_r=0.048, wrist=(0.034, 0.024), delt=1.0, bicep=0.95, hand=1.08,
-                    neck_r=0.064, neck_front_z=1.372, neck_back_z=1.424, head_scale=0.99, eye_z=1.565, crown_z=1.682),
+                    neck_r=0.058, neck_front_z=1.372, neck_back_z=1.424, head_scale=0.99, eye_z=1.565, crown_z=1.682),
 }
 
 ORDER = ["Lean", "Athletic", "Stocky", "Tall", "Compact"]
@@ -146,7 +146,9 @@ class Body:
         self.torso = self._torso()
         self.neck = Field("neck").add(lambda P: sd_capsule(P, L.neck_base - v3(0, 0, 0.03), L.head_base + v3(0, -0.006, 0.02),
                                                            p.neck_r * 1.04, p.neck_r * 0.94))
-        self.head = self._head()
+        from mq.head import Head
+        self.headinfo = Head(self)
+        self.head = self.headinfo.field
         self.arm = {s: self._arm(s) for s in (1, -1)}
         self.hand = {s: self._hand(s) for s in (1, -1)}
         self.leg = {s: self._leg(s) for s in (1, -1)}
@@ -170,7 +172,9 @@ class Body:
         f.add(lambda P: sd_ellipsoid(P, v3(0, 0.012, hz + 0.040), pel))
         f.add(lambda P: sd_ellipsoid(P, v3(0, 0.000, hz + 0.28 * span), wai), 0.05)
         f.add(lambda P: sd_ellipsoid(P, v3(0, 0.015, hz + 0.63 * span), rib), 0.05)
-        f.add(lambda P: sd_ellipsoid(P, v3(0, 0.020, sz - 0.070), gir), 0.05)
+        # The shoulder girdle is centred at shoulder height, so the torso keeps its width up to the shoulder tops
+        # and domes up toward the neck (the trapezius).
+        f.add(lambda P: sd_ellipsoid(P, v3(0, 0.020, sz), gir), 0.05)
         if p.belly > 0:
             b = p.belly
             f.add(lambda P: sd_ellipsoid(P, v3(0, -0.026, hz + 0.24 * span), (0.128 + 0.02 * b, 0.100 + 0.032 * b, 0.118)), 0.06)

@@ -30,8 +30,8 @@ LEG_F = [0.12, 0.24, 0.36, 0.48, 0.60, 0.72, 0.82, 0.91, 1.0, 1.09, 1.18, 1.30, 
 FINGER_T = [0.10, 0.25, 0.40, 0.47, 0.55, 0.68, 0.76, 0.86, 0.95]
 THUMB_T = [0.12, 0.26, 0.40, 0.50, 0.60, 0.70, 0.79, 0.88, 0.96]
 NECK_F = [0.0, 0.38, 0.72]
-HEAD_Z = [-0.098, -0.090, -0.082, -0.074, -0.066, -0.058, -0.050, -0.043, -0.036, -0.029, -0.022, -0.015, -0.008,
-          -0.001, 0.006, 0.013, 0.020, 0.028, 0.037, 0.047, 0.058, 0.070, 0.082, 0.094]
+HEAD_LEVELS = ([(-0.118 + 0.0075 * i, -0.066 + 0.0045 * i) for i in range(18)] +     # tilted along the jaw
+               [(z, z) for z in (0.019, 0.028, 0.038, 0.049, 0.061, 0.073, 0.085)])       # level, up to the crown
 
 
 class Mesh:
@@ -244,40 +244,67 @@ def build(body):
             prev = ring
         _cap(m, body.leg[s], prev, axis[2] - v3(0, 0, 0.03), "leg", s, 2.1)
 
-    # --- neck: the torso's top ring slopes in over the shoulders to the neck, which rises to the head
+    # --- neck and head. Rings follow the jawline: each ring's plane runs from a low front (throat, under the chin)
+    # to a high back (nape, skull base), easing to level by the nose. Over the shoulders, between the torso's top
+    # ring and the neck, the rings are found by dropping onto the surface from above.
     top = torso[-1]
     nb = L.neck_base
-    nt, ne1, ne2 = frame(L.head_base - nb, v3(0, -1, 0))
+    k = p.head_scale
+    e = L.eye[2]
+    head_field = _union2(body.neck, body.head, 0.03)
+
+    def tilted(front_z, back_z, y_mid, n, field, bunch=0.0):
+        t = 2 * math.pi * np.arange(n) / n
+        ang = t - bunch * np.sin(t)
+        depth = 0.16
+        tilt = math.atan2(back_z - front_z, depth)
+        ef = unit(v3(0, -math.cos(tilt), -math.sin(tilt)))
+        es = v3(1.0, 0.0, 0.0)
+        D = np.cos(ang)[:, None] * ef + np.sin(ang)[:, None] * es
+        C = np.tile(v3(0, y_mid, 0.5 * (front_z + back_z)), (n, 1))
+        return march_out(field, C, D)
+
+    # The neck's rings: horizontal rays from the neck's axis at heights that vary around the ring. The base ring
+    # sits where the neck rises out of the shoulders: low at the throat, higher over the trapezius at the sides and
+    # back, found per angle as the lowest height where a ray leaves through the neck instead of the shoulder.
+    th_n = 2 * math.pi * np.arange(NN) / NN
+    D = np.stack([np.sin(th_n), -np.cos(th_n), np.zeros(NN)], 1)
+    zs = np.arange(p.neck_front_z - 0.010, nb[2] + 0.10, 0.002)
+    A = np.array([[0.0, nb[1], z] for z in zs])
+    base_z = np.empty(NN)
+    for i in range(NN):
+        hit = march_out(body.full, A, np.tile(D[i], (len(zs), 1)), t_max=0.25)
+        radius = np.linalg.norm((hit - A)[:, :2], axis=1)
+        ok = radius < 1.25 * p.neck_r
+        # The lowest height where the ray leaves through the neck (three in a row, scanning up from the shoulders;
+        # higher up, the skull is wider than the neck, so rays there don't count).
+        run = ok[:-2] & ok[1:-1] & ok[2:]
+        j = int(np.argmax(run)) if run.any() else len(zs) // 2
+        base_z[i] = zs[j] + 0.003
+    for _ in range(3):                                       # smooth the height around the ring
+        base_z = 0.5 * base_z + 0.25 * (np.roll(base_z, 1) + np.roll(base_z, -1))
+    top_z = e - (0.113 + 0.027 * np.cos(th_n)) * k             # under the jaw: low at the throat, high at the nape
+    base_z = np.minimum(base_z, top_z - 0.025)
     neck_rings = []
-    for f in NECK_F:
-        c = nb + (L.head_base - nb) * f
-        A = np.tile(c, (NN, 1))
-        D = np.stack([np.sin(th), -np.cos(th), np.zeros(NN)], 1)
-        D = unit(D - (D @ nt)[:, None] * nt)
-        if f == 0.0:
-            # The base of the neck follows the collar line: low at the throat, high at the nape.
-            zoff = np.where(np.cos(th) > 0, (p.neck_front_z - c[2]) * np.cos(th) ** 2, (p.neck_back_z - c[2]) * np.cos(th) ** 2)
-            A = A + np.outer(zoff, v3(0, 0, 1))
-        neck_rings.append(m.add(march_out(body.neck, A, D), "neck", 0, f))
+    for i, f in enumerate((0.0, 0.5, 1.0)):
+        zk = base_z * (1 - f) + top_z * f
+        y_mid = nb[1] + (L.head_base[1] - nb[1]) * f
+        C = np.stack([np.zeros(NN), np.full(NN, y_mid), zk], 1)
+        neck_rings.append(m.add(march_out(body.full, C, D, t_max=0.25), "neck", 0, f))
     P = m.positions()
     traps = []
     for i, f in enumerate((0.34, 0.67)):
-        pts = P[top] * (1 - f) + P[neck_rings[0]] * f + v3(0, 0, 0.012)
-        traps.append(m.add(project(body.full, pts, iters=10), "shoulder", 0, f))
+        xy = P[top] * (1 - f) + P[neck_rings[0]] * f
+        traps.append(m.add(_drop(_union2(body.torso, body.neck, 0.045), xy[:, :2], max(xy[:, 2]) + 0.12), "shoulder", 0, f))
     chain = [top] + traps + neck_rings
     for a, b in zip(chain, chain[1:]):
         m.bridge(a, b)
 
-    # --- head: 48 around, denser across the face; a row of quads and triangles joins it to the neck
-    head_field = _union2(body.neck, body.head, 0.03)
-    t = 2 * math.pi * np.arange(NH) / NH
     rings = []
-    for i, zr in enumerate(HEAD_Z):
-        c = 0.35 * min(1.0, i / 4.0)                      # bunch vertices toward the face as the rings rise
-        ang = t - c * np.sin(t)
-        A = np.tile(v3(0, 0.010, L.eye[2] + zr * p.head_scale), (NH, 1))
-        D = np.stack([np.sin(ang), -np.cos(ang), np.zeros(NH)], 1)
-        rings.append(m.add(march_out(head_field, A, D), "head", 0, zr))
+    for i, (fz, bz) in enumerate(HEAD_LEVELS):
+        bunch = 0.35 * min(1.0, i / 4.0)
+        pts = tilted(e + fz * k, e + bz * k, 0.002, NH, body.full, bunch)
+        rings.append(m.add(pts, "head", 0, 0.5 * (fz + bz)))
     a, b = neck_rings[-1], rings[0]
     for u in range(NN // 2):
         a0, a1, a2 = a[2 * u], a[2 * u + 1], a[(2 * u + 2) % NN]
@@ -292,6 +319,28 @@ def build(body):
     m.compact()
     _relax(m, body)
     return m
+
+
+def _drop(field, xy, z_start, step=0.002, z_min=0.0):
+    """Points on the field's surface found by dropping straight down from z_start at each (x, y): fixed small steps
+    until inside, then bisection."""
+    n = len(xy)
+    z_hi = np.full(n, float(z_start))
+    z = z_hi.copy()
+    done = np.zeros(n, dtype=bool)
+    while not done.all() and z.min() > z_min:
+        P = np.column_stack([xy, z])
+        inside = (field(P) < 0) & ~done
+        done |= inside
+        z = np.where(done, z, z - step)
+    lo = z
+    hi = z + step
+    for _ in range(12):
+        mid = 0.5 * (lo + hi)
+        inside = field(np.column_stack([xy, mid])) < 0
+        lo = np.where(inside, mid, lo)
+        hi = np.where(inside, hi, mid)
+    return np.column_stack([xy, hi])
 
 
 def _union2(f, g, k):
