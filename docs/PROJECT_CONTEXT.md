@@ -6,7 +6,7 @@ The single source of truth for what the game is and how it is built. Written for
 
 - **Status:** pre-production. Build steps 1 and 2c are done. Build step 3 (movement and camera) is built and waiting for the owner to try it. Trivia's logic (step 5a) is done: the owner playtested it (27 Nov 2026). Trivia's art round 3 is built, now with the Showtime Marquee lift; the Floor Tester plays one floor directly (section 11). The owner's 4 Dec 2026 notes (lift z-fighting, camera jitter, prompt, answer symbols, heart sound, players' TV) are done and wait for his playtest.
 - **Current focus:** Phase P0, on Trivia only (section 9). Next: CC0 audio, the Mixamo host and audience, and the lobby and lift ride. No backend work yet.
-- **Character art (owner, 10 Dec 2026):** the previous character work is cancelled and fully removed (repo, both machines, the private preview page). The owner's new brief is in section 7, Characters; Claude Code's plan for it waits for his OK.
+- **Character art (owner, 10 Dec 2026):** the previous character work is cancelled and fully removed (repo, both machines, the private preview page). Claude Code is building the new characters to the owner's brief and approved plan (section 7, Characters).
 - **Conflicts:** if this file disagrees with the code or with the owner's latest instruction, stop and ask.
 
 ---
@@ -310,7 +310,23 @@ For Trivia, the art loop in section 9 replaces this order. It still applies to l
 ### Characters
 Decision (owner, 10 Dec 2026): the previous character work is cancelled and removed: Claude Code's draft 1 and Codex's replacements, with their generators, preview pages, renders and exports, on both machines, and the private "OneMoreFloor Cast" page on Claude.ai. None of it had reached Unity. Don't regenerate it. The images in `art-source/concept/floors/trivia/` stay, but they are no longer character reference.
 
-New brief (owner, 10 Dec 2026), for Claude Code, in his words: "Build 5 distinct stylized mid-poly male base mannequins (lean, athletic, stocky, tall, compact) with believable proportions, varied silhouettes, matching Humanoid joint pivots, and swappable skin tones. Detect this Unity project's render pipeline first, use any available 3D tools or MCPs (like headless Blender) instead of building meshes in C#, and export clean FBXs. Add modular gear that fits all 5 bases without clipping via shared anchors and weights or blendshapes—3 hats (with hair hiding), 3 scarves, 3 shirts, 3 pants, and 2 pets—plus a quick Unity switcher to test combinations and catch joint or clipping issues." He reviews the result on a platform where he picks one of the 5 designs and the items. Claude Code's plan for it waits for his OK.
+New brief (owner, 10 Dec 2026), for Claude Code, in his words: "Build 5 distinct stylized mid-poly male base mannequins (lean, athletic, stocky, tall, compact) with believable proportions, varied silhouettes, matching Humanoid joint pivots, and swappable skin tones. Detect this Unity project's render pipeline first, use any available 3D tools or MCPs (like headless Blender) instead of building meshes in C#, and export clean FBXs. Add modular gear that fits all 5 bases without clipping via shared anchors and weights or blendshapes—3 hats (with hair hiding), 3 scarves, 3 shirts, 3 pants, and 2 pets—plus a quick Unity switcher to test combinations and catch joint or clipping issues." He reviews the result on a platform where he picks one of the 5 designs and the items.
+
+The owner's choices (10 Dec 2026), on Claude Code's plan, which he approved:
+- **Style:** stylised realism: believable anatomy, simplified smooth forms, slightly bigger heads and hands so they read at a distance. He may change the style if it doesn't work out.
+- **Faces:** simple stylised faces: eyes, brows, nose, closed mouth, a calm friendly look.
+- **Hair and feet:** each base has its own hairstyle with a swappable hair colour; all five wear the same plain sneakers.
+- **Items:** hats: knit beanie, baseball cap, bucket hat. Scarves: chunky knit wrap, long striped scarf with fringed ends, bandana knotted at the throat. Shirts: T-shirt, knit sweater, short-sleeve button-up. Pants: straight jeans, cargo pants, knee shorts. Pets: a cat that rides on the shoulder, and a small hovering robot beside the head.
+- **Review:** the Unity switcher on the home PC, plus a private web page.
+
+The plan (technical choices by Claude Code):
+- All five bodies are one shared template, reshaped. They share the vertex layout, skin weights and the Humanoid skeleton's bone names, with joints at each body's own joint centres.
+- Shirts, pants, scarves, hats and the sneakers are built from the body's own surface. Each item holds one shape per body as blendshapes and copies the body's weights. Body parts under clothing are hidden.
+- Each hairstyle has a trimmed version for each hat. The pets sit on anchor points.
+- One shared skin material, recoloured per character.
+- In Unity: import rules that set up the Humanoid avatars by bone name; a character builder; the switcher (a developer tool, like the Floor Tester); and a fit checker that tries every body with every item in sampled animation poses. The fit checker also runs as tests.
+- Order: one body fully working in Unity, then all five with faces and hair (screenshots to the owner), then the gear, the switcher and checker, and the review.
+- Files: Blender scripts in `tools/blender/mannequins/`, models in `Assets/_OneMoreFloor/Art/Shared/Characters/`, code in `Assets/_OneMoreFloor/Game/Characters/`, the switcher in `Assets/_OneMoreFloor/Dev/`.
 
 Checklist for the new characters:
 - [ ] **Rig:** a human-like skeleton that Unity's Humanoid type can map (hips, spine, head, arms, legs). Best: all characters share one skeleton, so every animation works on every character.
@@ -448,7 +464,7 @@ Three tracks run side by side:
 - **Claude Code:** all code.
 - **Codex + GPT-6 Astra:** art — Blender scripts for building pieces and exports, AI 3D tools for props and monsters.
 
-Folder ownership: Codex works only in `art-source/`, `tools/blender/` and `Assets/_OneMoreFloor/Art/`; Claude Code owns everything else; `HANDOFF.md` is shared. Current exception: Claude Code builds the Trivia art in those folders until the owner hands it back to Codex (owner, 26 Nov 2026). The former character-building exception was cancelled by the owner on 10 Dec 2026. Only one agent runs at a time: each session starts by reading `HANDOFF.md` and ends with a new entry there and a commit.
+Folder ownership: Codex works only in `art-source/`, `tools/blender/` and `Assets/_OneMoreFloor/Art/`; Claude Code owns everything else; `HANDOFF.md` is shared. Current exceptions: Claude Code builds the Trivia art in those folders until the owner hands it back to Codex (owner, 26 Nov 2026), and the new characters (owner, 10 Dec 2026; the earlier character exception was cancelled that day). Only one agent runs at a time: each session starts by reading `HANDOFF.md` and ends with a new entry there and a commit.
 
 Each phase ends at its **gate**. Each P0 step ends with a **Done when** check. Don't move on until it passes.
 
