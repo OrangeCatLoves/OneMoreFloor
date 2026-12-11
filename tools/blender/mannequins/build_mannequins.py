@@ -36,6 +36,7 @@ argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ap = argparse.ArgumentParser()
 ap.add_argument("--stage", default="body")
 ap.add_argument("--bodies", default=",".join(mqbody.ORDER))
+ap.add_argument("--turn-test", action="store_true", help="export turned round (tests the Unity import rules)")
 ap.add_argument("--out", default="Temp/mannequins")
 ap.add_argument("--width", type=int, default=1600)
 ap.add_argument("--samples", type=int, default=32)
@@ -77,7 +78,7 @@ def mesh_object(name, mesh, mat=None, location=(0, 0, 0)):
     return ob
 
 
-def make_mesh(name, verts, faces, mats, face_mat=None, uv=None):
+def make_mesh(name, verts, faces, mats, face_mat=None, uv=None, face_uv=None):
     """A smooth-shaded mesh object: per-face material indices and per-vertex UVs are optional."""
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v) for v in np.asarray(verts)], [], [tuple(int(i) for i in f) for f in faces])
@@ -94,6 +95,11 @@ def make_mesh(name, verts, faces, mats, face_mat=None, uv=None):
         uv = np.asarray(uv)
         for loop in me.loops:
             layer.data[loop.index].uv = tuple(uv[loop.vertex_index])
+    if face_uv is not None:
+        layer = me.uv_layers.new(name="UVMap")
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                layer.data[li].uv = tuple(face_uv[poly.index])
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     return ob
@@ -417,31 +423,22 @@ def textured_material(name, img, rough=0.5, tint=None):
     return m
 
 
-def face_object(name, head, mats):
-    """The face's pieces (eyes, lids, brows, ears) joined into one object with skin, eye and brow materials."""
-    slot = {"skin": 0, "eye": 1, "brow": 2}
-    verts, faces, fmat, vuv = [], [], [], []
+def face_objects(head, skin, eye, brow, prefix=""):
+    """The face's pieces as three objects with one material each (Unity orders submeshes its own way, so materials
+    are matched by object name): Face (lids and ears, skin), Eyes, Brows."""
+    groups = {"skin": ("Face", skin), "eye": ("Eyes", eye), "brow": ("Brows", brow)}
+    acc = {k: ([], [], []) for k in groups}
     for pname, mat, v, f, uv in mqhead.face_parts(head):
+        verts, faces, vuv = acc[mat]
         base = len(verts)
         verts.extend([tuple(q) for q in v])
-        vuv.extend([tuple(t) for t in uv] if uv is not None else [(0.0, 0.0)] * len(v))
-        for fc in f:
-            faces.append(tuple(i + base for i in fc))
-            fmat.append(slot[mat])
-    me = bpy.data.meshes.new(name)
-    me.from_pydata(verts, [], faces)
-    me.validate()
-    for m in mats:
-        me.materials.append(m)
-    for poly, mi in zip(me.polygons, fmat):
-        poly.material_index = mi
-        poly.use_smooth = True
-    layer = me.uv_layers.new(name="UVMap")
-    for loop in me.loops:
-        layer.data[loop.index].uv = vuv[loop.vertex_index]
-    ob = bpy.data.objects.new(name, me)
-    bpy.context.scene.collection.objects.link(ob)
-    return ob
+        vuv.extend([tuple(t) for t in uv] if uv is not None else [mqbase.PLAIN_UV] * len(v))
+        faces.extend([tuple(i + base for i in fc) for fc in f])
+    out = []
+    for key, (name, mat) in groups.items():
+        verts, faces, vuv = acc[key]
+        out.append(make_mesh(prefix + name, verts, faces, [mat], uv=vuv))
+    return out
 
 
 HAIR_DEFAULT = {"Lean": (0.055, 0.032, 0.020), "Athletic": (0.018, 0.013, 0.011), "Stocky": (0.035, 0.022, 0.015),
@@ -517,8 +514,7 @@ def stage_faces():
         check_mesh(ob)
         eye = textured_material(f"Eye_{name}", image_from(textures.eye(512, b.headinfo.q.iris), f"T_Eye_{name}"), rough=0.08)
         hair = material(f"Hair_{name}", HAIR_DEFAULT[name], rough=0.55)
-        face = face_object(f"Face_{name}", b.headinfo, [skin, eye, hair])
-        groups.append(([ob, face] + hair_objects(b, hair), b))
+        groups.append(([ob] + face_objects(b.headinfo, skin_tex, eye, hair, prefix=f"{name}_") + hair_objects(b, hair), b))
     cw, ch = 520, 620
     cells = []
     for view, yaw in (("front", 0), ("threequarter", -35), ("side", -90)):
@@ -589,7 +585,7 @@ def shoe_objects(b, mats):
     return verts, faces, fmat, wfoot
 
 
-def build_base(name, turn=True):
+def build_base(name, turn=False):
     """Everything one base is made of, built and bound to its skeleton: returns (armature, objects, textures)."""
     b = mqbody.Body(name)
     m = topo.build(b)
@@ -602,9 +598,8 @@ def build_base(name, turn=True):
     skin = textured_material("M_Mannequin_Skin", image_from(tex_skin, f"T_Mannequin_Skin_{name}"), rough=0.55)
     eye = textured_material("M_Mannequin_Eye", image_from(tex_eye, f"T_Mannequin_Eye_{name}"), rough=0.06)
     hair = material("M_Mannequin_Hair", HAIR_DEFAULT[name], rough=0.55)
-    shoe_up = material("M_Mannequin_ShoeUpper", (0.82, 0.82, 0.80), rough=0.6)
-    shoe_sole = material("M_Mannequin_ShoeSole", (0.88, 0.86, 0.80), rough=0.8)
-    shoe_lace = material("M_Mannequin_ShoeLace", (0.85, 0.85, 0.85), rough=0.7)
+    tex_shoe = mqbase.shoe_texture()
+    shoe_mat = textured_material("M_Mannequin_Shoes", image_from(tex_shoe, "T_Mannequin_ShoesSwatch"), rough=0.6)
     trunk_mat = material("M_Mannequin_Trunks", (0.06, 0.06, 0.07), rough=0.8)
 
     body = make_mesh("Body", m.positions(), m.faces, [skin], uv=mqbase.skin_uvs(m, h))
@@ -619,25 +614,25 @@ def build_base(name, turn=True):
         w[:, col[bone]] = 1.0
         return w
 
-    face = face_object("Face", h, [skin, eye, hair])
-    parts.append((face, one_bone(len(face.data.vertices), "Head")))
+    for ob in face_objects(h, skin, eye, hair):
+        parts.append((ob, one_bone(len(ob.data.vertices), "Head")))
     for ob in hair_objects(b, hair):
         ob.name = "Hair" if ob.name.startswith("Hair") else "Beard"
         parts.append((ob, one_bone(len(ob.data.vertices), "Head")))
-    sv, sf, smat, sw = shoe_objects(b, [shoe_up, shoe_sole, shoe_lace])
-    shoes = make_mesh("Shoes", sv, sf, [shoe_up, shoe_sole, shoe_lace], smat)
+    sv, sf, smat, sw = shoe_objects(b, None)
+    shoes = make_mesh("Shoes", sv, sf, [shoe_mat], face_uv=[mqbase.shoe_swatch_uv(i) for i in smat])
     ws = np.zeros((len(sv), len(bones)))
     for i, (side, a_, c_) in enumerate(sw):
         sidename = "Left" if side > 0 else "Right"
         ws[i, col[f"{sidename}Foot"]] = a_
         ws[i, col[f"{sidename}Toes"]] = c_
     parts.append((shoes, ws))
-    tv, tf, src = mqbase.trunks(m, normals)
+    tv, tf, src = mqbase.trunks(m, normals, [tuple(pl.vertices) for pl in body.data.polygons])
     trunks = make_mesh("Trunks", tv, tf, [trunk_mat])
     parts.append((trunks, W[src]))
 
     if turn:
-        # The builder works facing -y; Unity's +Z front needs +y in Blender, so turn everything half a turn.
+        # Off by default: the builder's -y front already becomes Unity's +Z (see export_unity.export_character).
         tmat = np.diag([-1.0, -1.0, 1.0])
         for ob, _ in parts:
             co = np.empty(len(ob.data.vertices) * 3)
@@ -652,17 +647,34 @@ def build_base(name, turn=True):
     for ob, _ in parts:
         if ob.name != "Body":
             check_mesh_normals_only(ob)
-    return arm, [ob for ob, _ in parts], {f"T_Mannequin_Skin_{name}": tex_skin, f"T_Mannequin_Eye_{name}": tex_eye}
+    return arm, [ob for ob, _ in parts], {f"T_Mannequin_Skin_{name}": tex_skin, f"T_Mannequin_Eye_{name}": tex_eye,
+                                          "T_Mannequin_ShoesSwatch": tex_shoe}
 
 
 def check_mesh_normals_only(ob):
-    """Turn a closed part's faces outward (open parts like hair keep the mesher's outward faces)."""
+    """Turn each closed piece's faces outward (ears, eyes, shoes); open pieces (hair, lids) keep their own faces.
+    Unity draws only front faces, so a piece wound inward shows as just its rim."""
     import bmesh
     bm = bmesh.new()
     bm.from_mesh(ob.data)
-    if all(len(e.link_faces) == 2 for e in bm.edges):
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bm.to_mesh(ob.data)
+    bm.faces.ensure_lookup_table()
+    seen = set()
+    for f0 in bm.faces:
+        if f0.index in seen:
+            continue
+        piece, stack = [], [f0]
+        seen.add(f0.index)
+        while stack:
+            f = stack.pop()
+            piece.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g.index not in seen:
+                        seen.add(g.index)
+                        stack.append(g)
+        if all(len(e.link_faces) == 2 for f in piece for e in f.edges):
+            bmesh.ops.recalc_face_normals(bm, faces=piece)
+    bm.to_mesh(ob.data)
     bm.free()
 
 
@@ -673,7 +685,7 @@ def stage_export():
     for name in [n for n in opt.bodies.split(",") if n]:
         clear_scene()
         t = time.time()
-        arm, objs, texs = build_base(name)
+        arm, objs, texs = build_base(name, turn=opt.turn_test)   # --turn-test: import-rule test only
         path = os.path.join(UNITY_DIR, f"SK_Mannequin_{name}.fbx")
         export_unity.export_character(path, arm, objs)
         for tname, img in texs.items():

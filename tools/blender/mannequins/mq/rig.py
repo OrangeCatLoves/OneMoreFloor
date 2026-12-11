@@ -84,11 +84,11 @@ def skeleton(body):
 
 def shoulder_share(ax, z, shoulder_x, shoulder_z, arm=False):
     """The upper arm's share of a vertex near the shoulder: 0 on the chest, 1 past the deltoid (by distance out
-    from the midline). Torso vertices below the armpit follow the arm less, so lowering the arm doesn't drag the side
-    of the chest."""
+    from the midline). Torso vertices fade to none below the armpit, so lowering the arm doesn't drag the side of the
+    chest or the hips (wide bodies reach the arm's x range all the way down)."""
     w = smooth(ax, shoulder_x - 0.080, shoulder_x + 0.030)
     if not arm:
-        w = w * (0.35 + 0.65 * smooth(z, shoulder_z - 0.15, shoulder_z - 0.05))
+        w = w * smooth(z, shoulder_z - 0.17, shoulder_z - 0.05)
     return w
 
 

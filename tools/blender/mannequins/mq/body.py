@@ -175,6 +175,9 @@ class Body:
         # The shoulder girdle is centred at shoulder height, so the torso keeps its width up to the shoulder tops
         # and domes up toward the neck (the trapezius).
         f.add(lambda P: sd_ellipsoid(P, v3(0, 0.020, sz), gir), 0.05)
+        # The front of the abdomen, from under the chest to the navel: fills the hollow under the ribcage so the chest
+        # ends in a shallow shelf (a hollow there reads as a bust).
+        f.add(lambda P: sd_ellipsoid(P, v3(0, 0.008, hz + 0.45 * span), (0.108, rib[1] * 0.90, 0.150)), 0.040)
         if p.belly > 0:
             b = p.belly
             f.add(lambda P: sd_ellipsoid(P, v3(0, -0.026, hz + 0.24 * span), (0.128 + 0.02 * b, 0.100 + 0.032 * b, 0.118)), 0.06)
@@ -183,11 +186,12 @@ class Body:
             k = p.lat
             f.add(mirror_fn(lambda P, k=k: sd_capsule(P, v3(gir[0] - 0.030, 0.046, sz - 0.130),
                                                       v3(wai[0] - 0.036, 0.032, hz + 0.36 * span), 0.040 + 0.012 * k, 0.026), s), 0.045)
-            # Chest muscles: flat plates angled back toward the armpits, with a soft lower edge.
+            # Chest muscles: broad thin plates, the top sunk into the ribcage and the lower edge rising toward the
+            # armpit, so the chest reads as a shelf rather than a mound.
             if p.pec > 0:
                 k = p.pec
-                f.add(mirror_fn(lambda P, k=k: sd_box(P, v3(0.076, 0.027 - rib[1] - 0.004 * k, sz - 0.125),
-                                                      (0.070, 0.012 + 0.008 * k, 0.052), rot(0, 0, 12), rounding=0.010 + 0.005 * k), s), 0.025)
+                f.add(mirror_fn(lambda P, k=k: sd_box(P, v3(0.074, 0.034 - rib[1] - 0.003 * k, sz - 0.118),
+                                                      (0.068, 0.007 + 0.004 * k, 0.050), rot(-10, -14, 12), rounding=0.005), s), 0.030)
             # Lower back: two columns either side of the spine, so the back curves in above the hips.
             f.add(mirror_fn(lambda P: sd_ellipsoid(P, v3(0.034, wai[1] * 0.86, hz + 0.36 * span), (0.030, 0.022, 0.13)), s), 0.035)
             k = p.glute

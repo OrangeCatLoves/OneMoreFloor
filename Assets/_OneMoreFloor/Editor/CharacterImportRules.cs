@@ -17,6 +17,22 @@ namespace OneMoreFloor.EditorTools
 
         public static bool IsBody(string path) => Path.GetFileName(path).StartsWith("SK_Mannequin_", StringComparison.Ordinal);
 
+        /// <summary>
+        /// Swatch textures (names containing "Swatch": a few flat colour blocks that faces point their UVs at) stay
+        /// sharp and unblended: no filtering, no mipmaps, no compression. Other character textures keep defaults.
+        /// </summary>
+        private void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith(Folder, StringComparison.Ordinal) ||
+                !Path.GetFileName(assetPath).Contains("Swatch"))
+                return;
+            var importer = (TextureImporter)assetImporter;
+            importer.filterMode = UnityEngine.FilterMode.Point;
+            importer.mipmapEnabled = false;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.wrapMode = UnityEngine.TextureWrapMode.Clamp;
+        }
+
         private void OnPreprocessModel()
         {
             if (!assetPath.StartsWith(Folder, StringComparison.Ordinal) ||
@@ -44,6 +60,13 @@ namespace OneMoreFloor.EditorTools
             {
                 importer.animationType = ModelImporterAnimationType.Human;
                 importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                // Map the avatar afresh on every import, as on a first import. Unity otherwise keeps the bone map and
+                // rest pose stored in the .meta from the first import, and a re-exported skeleton then animates
+                // wrongly (seen 11 Dec 2026: bodies turned round, shoulders torn).
+                var description = importer.humanDescription;
+                description.human = Array.Empty<UnityEngine.HumanBone>();
+                description.skeleton = Array.Empty<UnityEngine.SkeletonBone>();
+                importer.humanDescription = description;
             }
             else
             {

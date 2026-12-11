@@ -67,7 +67,7 @@ class Head:
         # The face narrows from the cheekbones to the jaw: an upper-face volume, the muzzle around the mouth, a jaw
         # with defined angles under the ears, and the chin.
         f.add(local(lambda P: sd_ellipsoid(P, v3(0, -0.030, -0.012), (q.face_w, 0.068, 0.056))), 0.026 * k)
-        f.add(local(mirror(lambda P: sd_ellipsoid(P, v3(0.046, -0.060, -0.010), v3(0.022, 0.019, 0.015) * q.cheek))), 0.018 * k)
+        f.add(local(mirror(lambda P: sd_ellipsoid(P, v3(0.044, -0.056, -0.016), v3(0.020, 0.016, 0.014) * q.cheek))), 0.022 * k)
         f.add(local(lambda P: sd_ellipsoid(P, v3(0, -0.062, -0.056), (0.034, 0.040, 0.030))), 0.020 * k)
         f.add(local(lambda P: sd_ellipsoid(P, v3(0, -0.026, q.jaw_z), (q.jaw_w, 0.060, 0.032))), 0.024 * k)
         f.add(local(mirror(lambda P: sd_ellipsoid(P, v3(q.jaw_w - 0.006, -0.004, q.jaw_z + 0.006),
@@ -95,7 +95,7 @@ class Head:
         f.cut(local(mirror(lambda P: sd_sphere(P, v3(0.0215 * mw, -0.0945, -0.0605), 0.0022))), 0.003 * k)
         # Eye sockets: the lids (separate pieces) sit in front of this surface.
         er = q.eye_r
-        f.cut(local(mirror(lambda P: sd_ellipsoid(P, v3(q.eye_x, -0.072, 0.0010), (er * 1.40, er * 1.05, er * 0.98)))), 0.006 * k)
+        f.cut(local(mirror(lambda P: sd_ellipsoid(P, v3(q.eye_x, -0.072, 0.0010), (er * 1.40, er * 1.05, er * 0.98)))), 0.010 * k)
         return f
 
 

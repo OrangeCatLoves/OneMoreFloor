@@ -63,14 +63,15 @@ def skin_texture(head, size=1024):
     return img
 
 
-def trunks(mesh, normals, lift=0.0030, band=0.0050):
+def trunks(mesh, normals, faces, lift=0.0030, band=0.0050):
     """Plain trunks from the body grid: faces whose corners are all on the hips (bottom three torso rings), the crotch
-    or the top four rings of each leg; pushed out along the skin's normals, a little more at the waistband.
+    or the top four rings of each leg; pushed out along the skin's normals, a little more at the waistband. `faces`
+    are the body's faces after they were turned outward (the template's own winding is not consistent).
     Returns (verts, faces, source vertex of each new vertex)."""
     part = np.array(mesh.part)
     u = np.array(mesh.u)
     keep_v = (((part == "torso") & (u <= 0.14 + 1e-9)) | (part == "crotch") | ((part == "leg") & (u <= 0.48 + 1e-9)))
-    faces = [f for f in mesh.faces if all(keep_v[i] for i in f)]
+    faces = [f for f in faces if all(keep_v[i] for i in f)]
     used = sorted({i for f in faces for i in f})
     remap = {old: new for new, old in enumerate(used)}
     P = mesh.positions()[used]
@@ -142,3 +143,19 @@ def shoe_weights(P, body, side):
     t = np.clip((ball_y - P[:, 1] + 0.020) / 0.040, 0, 1)
     t = t * t * (3 - 2 * t)
     return 1 - t, t
+
+
+SHOE_SWATCHES = [(0.93, 0.93, 0.91), (0.96, 0.94, 0.88), (0.84, 0.84, 0.84)]   # upper, sole, laces (sRGB)
+
+
+def shoe_swatch_uv(region):
+    return ((region + 0.5) / len(SHOE_SWATCHES), 0.5)
+
+
+def shoe_texture(size=48):
+    """Three flat colour swatches side by side; each shoe face points its UVs at the middle of one."""
+    img = np.ones((16, size, 4))
+    w = size // len(SHOE_SWATCHES)
+    for i, c in enumerate(SHOE_SWATCHES):
+        img[:, i * w:(i + 1) * w, :3] = c
+    return img

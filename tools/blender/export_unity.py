@@ -43,10 +43,11 @@ def export_selection(path):
 def export_character(path, armature, meshes, forward='-Z', up='Y'):
     """Skinned characters (Claude Code, 10 Dec 2026): an armature and the meshes bound to it, Unity +Z front.
 
-    Characters face +Y in Blender and are written with Blender's default axes (-Z forward, Y up). Unity then shows
-    the Armature and mesh nodes with a 90 degree X rotation, which is harmless. Two things tested in Unity that fail:
-    writing Z up and letting Unity bake the axis change breaks Humanoid avatars (the body lies flat when animated),
-    and a character facing -Y in Blender faces -Z in Unity. The static preset above rebases mesh data, which would
+    Characters face -Y in Blender (Blender's own front) and are written with Blender's default axes (-Z forward,
+    Y up); in Unity they face +Z with their left at -X (checked 11 Dec 2026: LeftToes at z +0.095). Unity shows the
+    Armature and mesh nodes with an X rotation, which is harmless. Things tested in Unity that fail: writing Z up
+    and letting Unity bake the axis change breaks Humanoid avatars (the body lies flat when animated), and a
+    character turned to face +Y in Blender faces -Z in Unity, which also breaks the Humanoid arm mapping. The static preset above rebases mesh data, which would
     break a skeleton, so it isn't used here. Shape keys survive because modifiers aren't applied (the only modifier
     is the Armature, written as skin data).
     """
