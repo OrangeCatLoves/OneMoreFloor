@@ -11,7 +11,8 @@
         "Unity.InputSystem",
         "OneMoreFloor.FloorSDK",
         "OneMoreFloor.Floors.Trivia",
-        "OneMoreFloor.Floors.Trivia.Rules"
+        "OneMoreFloor.Floors.Trivia.Rules",
+        "OneMoreFloor.Dev"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

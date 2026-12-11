@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mannequin fitting room</title>
+<meta name="claude:search" content="An interactive 3D fitting room for five stylised male game characters. Pick a body type, skin tone and hair colour, then try on hats, scarves, shirts, pants and a pet, and turn the model around. Looks like a character-creator screen from a game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a game's character-creator screen, warm and confident, nothing in the way of the model.
+   IDEA: a fitting room: the model on a lit stage, the rail of clothes beside it.
+   PICTURE: the live 3D mannequin on its stage, filling the left of the screen.
+   COLOUR and TYPE: the game's own maroon panels, gold for the chosen thing, cream ink; Rubik throughout.
+   LAYOUT: stage left (about 60%), the rail right; on a phone the stage on top, the rail below. */
+:root{color-scheme:light dark;--bg:light-dark(#f4ece4,#1a0a12);--ink:light-dark(#2a1019,#fbf3e6);--soft:light-dark(#7b5a63,#c9b2a8);
+  --panel:light-dark(#fffaf4,#2a0f1c);--line:light-dark(#e4d3c7,#45202f);--gold:#f4c35a;--goldink:#3a2200;--stage:#2b0d1a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);min-height:100vh}
+.stage{position:relative;background:radial-gradient(120% 90% at 50% 30%,#5a1f33 0%,var(--stage) 55%,#14050b 100%);min-height:560px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.title{position:absolute;left:24px;top:20px;color:#fbf3e6;pointer-events:none}
+.title h1{margin:0;font-size:clamp(28px,3.4vw,44px);line-height:1.05;font-weight:800;text-wrap:balance}
+.title p{margin:6px 0 0;color:#e6cfc4;font-size:15px}
+.load{position:absolute;inset:auto 24px 24px auto;color:#fbf3e6;background:#0008;border-radius:10px;padding:8px 14px;font-size:14px}
+.load[hidden]{display:none}
+.viewbar{position:absolute;left:24px;bottom:20px;display:flex;flex-wrap:wrap;gap:8px}
+.rail{background:var(--panel);border-left:1px solid var(--line);padding:22px clamp(16px,2vw,28px) 28px;display:flex;flex-direction:column;gap:18px}
+h2{margin:0 0 8px;font-size:16px;font-weight:700}
+.bodies{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.body{border:2px solid var(--line);background:none;color:inherit;border-radius:12px;padding:8px 4px 6px;cursor:pointer;font:inherit;display:grid;justify-items:center;gap:2px;min-height:44px}
+.body svg{width:100%;height:70px}
+.body b{font-size:13px;font-weight:700}.body small{font-size:12px;color:var(--soft)}
+.body[aria-pressed=true]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,transparent)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 2px var(--line);cursor:pointer}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip,.btn{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:none;color:inherit;font:500 15px Rubik,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--goldink)}
+.btn{border-color:#ffffff40;color:#fbf3e6;background:#0006}
+.btn[aria-pressed=true]{background:var(--gold);color:var(--goldink);border-color:var(--gold)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.note{font-size:13px;color:var(--soft);margin:0}
+@media(max-width:860px){.app{grid-template-columns:1fr}.stage{min-height:62vh}.rail{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:420px){.bodies{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.load{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="app">
+  <section class="stage" id="stage" aria-label="3D view of the character">
+    <div class="title"><h1>Mannequin fitting room</h1><p>Drag to turn, scroll or pinch to zoom.</p></div>
+    <div class="viewbar">
+      <button class="btn" id="anim" aria-pressed="true">Idle animation</button>
+      <button class="btn" id="spin" aria-pressed="true">Turntable</button>
+      <button class="btn" id="lineup" aria-pressed="false">All five side by side</button>
+      <button class="btn" id="random">Random look</button>
+    </div>
+    <div class="load" id="load">Loading…</div>
+  </section>
+  <aside class="rail">
+    <div><h2>Body</h2><div class="bodies" id="bodies"></div></div>
+    <div><h2>Skin tone</h2><div class="swatches" id="skin"></div></div>
+    <div><h2>Hair colour</h2><div class="swatches" id="hair"></div></div>
+    <div id="slots"></div>
+    <p class="note">All five bodies share one skeleton, so every item fits every body. Clothes hide the skin under them, hats swap in a hairstyle trimmed to fit, and pets sit on a point that follows the shoulder or chest.</p>
+  </aside>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+{
+const NAMES = { Beanie:'Beanie', Cap:'Baseball cap', Bucket:'Bucket hat', ChunkyWrap:'Chunky knit wrap', Striped:'Striped scarf',
+  Bandana:'Bandana', Tee:'T-shirt', Sweater:'Knit sweater', ButtonUp:'Button-up shirt', Jeans:'Straight jeans', Cargo:'Cargo pants',
+  Shorts:'Knee shorts', Cat:'Shoulder cat', Robot:'Hover robot' };
+const SLOTS = ['Hat','Scarf','Shirt','Pants','Pet'];
+const stage = document.getElementById('stage'), loadEl = document.getElementById('load');
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 60);
+camera.position.set(0, 1.25, 4.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.95, 0); controls.enableDamping = true; controls.minDistance = 0.7; controls.maxDistance = 12;
+controls.autoRotate = true; controls.autoRotateSpeed = 1.2; controls.maxPolarAngle = Math.PI * 0.55;
+scene.add(new THREE.HemisphereLight(0xfff1e6, 0x40202a, 1.3));
+const key = new THREE.DirectionalLight(0xfff3e4, 2.6); key.position.set(2.2, 4, 3); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left:-4, right:4, top:3, bottom:-1, near:0.5, far:12 }); key.shadow.bias = -0.0004;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xffd9b0, 1.6); rim.position.set(-2.5, 2.5, -3); scene.add(rim);
+const fill = new THREE.DirectionalLight(0xc9d8ff, 0.6); fill.position.set(-3, 1.5, 2); scene.add(fill);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(4.5, 96), new THREE.MeshStandardMaterial({ color:0x6b3a48, roughness:0.85 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+const loader = new GLTFLoader();
+const srgb = (c) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
+let data, pets = {}, current = 0, lineup = false, animate = true;
+const look = { skin:-1, hair:-1, Hat:'', Scarf:'', Shirt:'Tee', Pants:'Jeans', Pet:'' };
+const loaded = new Map();     // body index -> { root, mixer, action, meshes, index, ids, height }
+const shown = [];
+
+// Each model is a binary glTF stored as base64 text (tools/blender/mannequins/review/pack.py).
+async function load(url, label) {
+  loadEl.hidden = false; loadEl.textContent = `Loading ${label}…`;
+  const res = await fetch(url.replace(/\.gltf$/, '.glb.txt'));
+  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  const reader = res.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length;
+    loadEl.textContent = `Loading ${label}… ${(got / 1048576).toFixed(1)} MB`; }
+  const text = new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+  const bin = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+  return new Promise((ok, fail) => loader.parse(bin.buffer, '', ok, fail));
+}
+
+async function getBody(i) {
+  if (loaded.has(i)) return loaded.get(i);
+  const b = data.bodies[i];
+  const g = await load(b.file, b.name);
+  const root = g.scene, meshes = {};
+  root.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; meshes[o.name] = o; o.material = o.material.clone(); } });
+  for (const [piece, m] of Object.entries(data.materials)) {
+    const mesh = meshes[piece]; if (!mesh) continue;
+    mesh.material.color = srgb(m.colour); mesh.material.roughness = 1 - m.smoothness; mesh.material.metalness = m.metallic;
+  }
+  const body = meshes.Body, geo = body.geometry;
+  const entry = { root, meshes, index: geo.index.array.slice(), ids: geo.getAttribute('uv1'), mixer: new THREE.AnimationMixer(root) };
+  entry.action = entry.mixer.clipAction(g.animations[0]);
+  entry.height = new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).y;
+  loaded.set(i, entry);
+  return entry;
+}
+
+async function getPets() {
+  if (pets.root) return pets;
+  const g = await load('Pets.gltf', 'pets');
+  pets.root = g.scene;
+  g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone();
+    const m = data.materials[o.name]; if (m) { o.material.color = srgb(m.colour); o.material.roughness = 1 - m.smoothness;
+      if (m.emission) { o.material.emissive = srgb(m.emission); o.material.emissiveIntensity = 2.2; } } } });
+  for (const n of ['Cat', 'Robot']) pets[n] = g.scene.getObjectByName('Pet_' + n);
+  return pets;
+}
+
+function dress(entry, i) {
+  const b = data.bodies[i], m = entry.meshes;
+  const tone = data.skinTones[look.skin >= 0 ? look.skin : b.skinTone];
+  const hair = data.hairColours[look.hair >= 0 ? look.hair : b.hairColour];
+  for (const n of ['Body', 'Face']) if (m[n]) m[n].material.color = srgb(tone);
+  for (const [n, mesh] of Object.entries(m)) if (/^(Hair|Beard|Brows)/.test(n)) mesh.material.color = srgb(hair);
+  const worn = new Set(SLOTS.map(s => look[s]).filter(Boolean));
+  for (const it of data.items) for (const p of it.pieces) if (m[p]) m[p].visible = worn.has(it.name);
+  for (const h of ['Hair', 'Hair_Beanie', 'Hair_Cap', 'Hair_Bucket']) if (m[h]) m[h].visible = look.Hat ? h === 'Hair_' + look.Hat : h === 'Hair';
+  if (m.Trunks) m.Trunks.visible = !look.Pants;
+  // Body faces covered by the shirt or pants aren't drawn (a face goes when all three corners are covered).
+  const hide = new Set([...(b.hidden[look.Shirt] || []), ...(b.hidden[look.Pants] || [])]);
+  const src = entry.index, out = [], ids = entry.ids;
+  for (let t = 0; t < src.length; t += 3) {
+    if (hide.size && hide.has(Math.round(ids.getX(src[t]))) && hide.has(Math.round(ids.getX(src[t + 1]))) && hide.has(Math.round(ids.getX(src[t + 2])))) continue;
+    out.push(src[t], src[t + 1], src[t + 2]);
+  }
+  m.Body.geometry.setIndex(out);
+}
+
+function attachPet(entry, i) {
+  for (const n of ['Cat', 'Robot']) if (pets[n] && pets[n].userData.owner === entry) { pets[n].removeFromParent(); pets[n].userData.owner = null; }
+  if (!look.Pet || !pets[look.Pet]) return;
+  const pet = pets[look.Pet], item = data.items.find(x => x.name === look.Pet), a = data.bodies[i].anchors[item.anchor];
+  // Rest pose: place the pet at the anchor in the character's space, then keep it on the bone from there.
+  entry.action.stop(); entry.root.traverse(o => { if (o.isSkinnedMesh) o.skeleton.pose(); });
+  entry.root.updateMatrixWorld(true);
+  const bone = entry.root.getObjectByName(a.bone);
+  const at = entry.root.localToWorld(new THREE.Vector3(...a.position));
+  bone.add(pet); pet.position.copy(bone.worldToLocal(at));
+  pet.quaternion.copy(bone.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(entry.root.getWorldQuaternion(new THREE.Quaternion())));
+  pet.userData.owner = entry;
+  if (animate) entry.action.play();
+}
+
+async function show() {
+  try {
+    const want = lineup ? data.bodies.map((_, i) => i) : [current];
+    const entries = [];
+    for (const i of want) entries.push([i, await getBody(i)]);
+    if (look.Pet) await getPets();
+    for (const e of shown) scene.remove(e.root);
+    shown.length = 0;
+    entries.forEach(([i, e], k) => {
+      e.root.position.set(lineup ? (k - 2) * 0.85 : 0, 0, 0);
+      scene.add(e.root); shown.push(e); dress(e, i);
+      if (animate) e.action.play(); else { e.action.stop(); e.root.traverse(o => { if (o.isSkinnedMesh) o.skeleton.pose(); }); }
+    });
+    if (look.Pet) { const [i, e] = entries[0]; attachPet(e, i); } else for (const n of ['Cat', 'Robot']) pets[n]?.removeFromParent();
+    loadEl.hidden = true;
+  } catch (err) { loadEl.hidden = false; loadEl.textContent = 'Could not load the model: ' + err.message; }
+  render();
+}
+
+function heightOf(i) { return ['1.78 m','1.78 m','1.72 m','1.91 m','1.65 m'][i]; }
+function silhouette(name) {
+  const s = { Lean:[11,10,30,8], Athletic:[15,10,30,9], Stocky:[18,12,28,11], Tall:[13,9,34,8], Compact:[14,11,26,10] }[name];
+  const [sh, hip, leg, head] = s, top = 70 - leg - 26 - head * 2;
+  return `<svg viewBox="0 0 40 72" aria-hidden="true"><g fill="currentColor" opacity=".8"><circle cx="20" cy="${top + head}" r="${head * 0.62}"/>
+    <path d="M${20 - sh} ${top + head * 2} h${sh * 2} l${-(sh - hip)} 26 h${-hip * 2}z"/><rect x="${20 - hip}" y="${top + head * 2 + 25}" width="${hip - 1}" height="${leg}" rx="2"/>
+    <rect x="21" y="${top + head * 2 + 25}" width="${hip - 1}" height="${leg}" rx="2"/></g></svg>`;
+}
+
+function render() {
+  const b = data.bodies[current], tone = look.skin >= 0 ? look.skin : b.skinTone, hair = look.hair >= 0 ? look.hair : b.hairColour;
+  document.getElementById('bodies').innerHTML = data.bodies.map((x, i) =>
+    `<button class="body" data-i="${i}" aria-pressed="${!lineup && i === current}">${silhouette(x.name)}<b>${x.name}</b><small>${heightOf(i)}</small></button>`).join('');
+  const sw = (list, sel, kind) => list.map((c, i) => `<button class="sw" data-${kind}="${i}" aria-pressed="${i === sel}" aria-label="${kind} ${i + 1}" style="background:rgb(${c.map(v => Math.round(v * 255)).join(',')})"></button>`).join('');
+  document.getElementById('skin').innerHTML = sw(data.skinTones, tone, 'skin');
+  document.getElementById('hair').innerHTML = sw(data.hairColours, hair, 'hair');
+  document.getElementById('slots').innerHTML = SLOTS.map(s => `<div style="margin-bottom:16px"><h2>${s === 'Pants' ? 'Pants' : s}</h2><div class="chips">
+    <button class="chip" data-slot="${s}" data-item="" aria-pressed="${!look[s]}">None</button>
+    ${data.items.filter(it => it.slot === s).map(it => `<button class="chip" data-slot="${s}" data-item="${it.name}" aria-pressed="${look[s] === it.name}">${NAMES[it.name] || it.name}</button>`).join('')}</div></div>`).join('');
+  document.getElementById('lineup').setAttribute('aria-pressed', lineup);
+}
+
+document.querySelector('.rail').addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.i !== undefined) { current = +t.dataset.i; lineup = false; look.skin = look.hair = -1; frame(); show(); }
+  else if (t.dataset.skin !== undefined) { look.skin = +t.dataset.skin; shown.forEach(x => dress(x, [...loaded].find(([, v]) => v === x)[0])); render(); }
+  else if (t.dataset.hair !== undefined) { look.hair = +t.dataset.hair; shown.forEach(x => dress(x, [...loaded].find(([, v]) => v === x)[0])); render(); }
+  else if (t.dataset.slot) { look[t.dataset.slot] = t.dataset.item; show(); }
+});
+document.getElementById('anim').onclick = (e) => { animate = !animate; e.currentTarget.setAttribute('aria-pressed', animate); show(); };
+document.getElementById('spin').onclick = (e) => { controls.autoRotate = !controls.autoRotate; e.currentTarget.setAttribute('aria-pressed', controls.autoRotate); };
+document.getElementById('lineup').onclick = () => { lineup = !lineup; frame(); show(); };
+document.getElementById('random').onclick = () => {
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  current = Math.floor(Math.random() * data.bodies.length); lineup = false;
+  look.skin = Math.floor(Math.random() * data.skinTones.length); look.hair = Math.floor(Math.random() * data.hairColours.length);
+  for (const s of SLOTS) look[s] = Math.random() < 0.25 ? '' : pick(data.items.filter(it => it.slot === s)).name;
+  frame(); show();
+};
+function frame() { const d = lineup ? 8.5 : 4.6; const dir = camera.position.clone().sub(controls.target).normalize(); camera.position.copy(controls.target).addScaledVector(dir, d); }
+
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+const ro = new ResizeObserver(resize); ro.observe(stage);
+// Pet idle motion: small turns (and a bob) added to each bone's rest pose.
+const turn = new THREE.Quaternion(), euler = new THREE.Euler();
+function wiggle(bone, x, y, z, lift = 0) {
+  if (!bone) return;
+  const rest = bone.userData.rest ??= { q: bone.quaternion.clone(), p: bone.position.clone() };
+  bone.quaternion.copy(rest.q).multiply(turn.setFromEuler(euler.set(x, y, z)));
+  bone.position.copy(rest.p); bone.position.y += lift;
+}
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta(), t = clock.elapsedTime;
+  for (const e of shown) e.mixer.update(dt);
+  if (pets.Cat) { wiggle(pets.Cat.getObjectByName('Head'), 0, Math.sin(t * 0.5) * 0.35, 0);
+    for (let k = 1; k <= 4; k++) wiggle(pets.Cat.getObjectByName('Tail' + k), 0, 0, Math.sin(t * 1.8 - k * 0.6) * (0.1 + 0.08 * k)); }
+  if (pets.Robot) { const r = pets.Robot.getObjectByName('Root'); wiggle(r, 0, Math.sin(t * 0.6) * 0.2, 0, Math.sin(t * 2.1) * 0.012); }
+  controls.update(); renderer.render(scene, camera);
+});
+
+fetch('data.json').then(r => r.json()).then(d => { data = d; current = d.bodies.findIndex(b => b.name === 'Athletic'); render(); resize(); show(); })
+  .catch(err => { loadEl.textContent = 'Could not load the data: ' + err.message; });
+}
+</script>
+</body>
+</html>

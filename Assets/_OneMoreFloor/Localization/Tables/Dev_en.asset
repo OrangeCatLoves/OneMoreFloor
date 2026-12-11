@@ -58,6 +58,340 @@ MonoBehaviour:
     m_Localized: "F1 hides this panel  \u2022  Esc frees the mouse to click"
     m_Metadata:
       m_Items: []
+  - m_Id: 5274868339625984
+    m_Localized: Character switcher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151936
+    m_Localized: Body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151937
+    m_Localized: Skin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151938
+    m_Localized: Hair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151939
+    m_Localized: Hat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151940
+    m_Localized: Scarf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151941
+    m_Localized: Shirt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151942
+    m_Localized: Pants
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151943
+    m_Localized: Pet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151944
+    m_Localized: Animation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151945
+    m_Localized: Lean
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151946
+    m_Localized: Athletic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151947
+    m_Localized: Stocky
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151948
+    m_Localized: Tall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151949
+    m_Localized: Compact
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151950
+    m_Localized: All five
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151951
+    m_Localized: None
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151952
+    m_Localized: Beanie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151953
+    m_Localized: Baseball cap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151954
+    m_Localized: Bucket hat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151955
+    m_Localized: Chunky knit wrap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151956
+    m_Localized: Striped scarf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151957
+    m_Localized: Bandana
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151958
+    m_Localized: T-shirt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151959
+    m_Localized: Knit sweater
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151960
+    m_Localized: Button-up shirt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151961
+    m_Localized: Straight jeans
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151962
+    m_Localized: Cargo pants
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151963
+    m_Localized: Knee shorts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151964
+    m_Localized: Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151965
+    m_Localized: Robot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151966
+    m_Localized: Collar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151967
+    m_Localized: Buttons
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151968
+    m_Localized: Rivets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151969
+    m_Localized: Button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151970
+    m_Localized: Button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151971
+    m_Localized: Fringe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151972
+    m_Localized: Brim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151973
+    m_Localized: Button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151974
+    m_Localized: Brim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151975
+    m_Localized: Eyes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151976
+    m_Localized: Nose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151977
+    m_Localized: Shell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151978
+    m_Localized: Visor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151979
+    m_Localized: Eyes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151980
+    m_Localized: Antenna
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151981
+    m_Localized: Thruster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151982
+    m_Localized: Body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151983
+    m_Localized: Idle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151984
+    m_Localized: Walk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151985
+    m_Localized: Run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151986
+    m_Localized: Jump
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151987
+    m_Localized: Stress poses
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151988
+    m_Localized: Rest pose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151989
+    m_Localized: Random look (R)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151990
+    m_Localized: Check fit (C)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151991
+    m_Localized: Check every combination
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151992
+    m_Localized: 'Lineup: all five (L)'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151993
+    m_Localized: Turntable (T)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151994
+    m_Localized: "Right-drag turns  \u2022  wheel zooms  \u2022  F1 hides the panels"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151995
+    m_Localized: Fit check
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151996
+    m_Localized: Check fit poses the character in 9 stress poses and 13 animation
+      frames, and lists anything that clips through skin or another layer, folds
+      into a joint or over-stretches.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151997
+    m_Localized: No problems found.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151998
+    m_Localized: '{0} poses checked.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151999
+    m_Localized: "Checking combination {0} of {1}\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152000
+    m_Localized: '{0} combinations, {1} poses each. Worst per item:'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152001
+    m_Localized: '{0}: {1} {2} ({3})'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152002
+    m_Localized: clips
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152003
+    m_Localized: layer clips
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152004
+    m_Localized: folds in at a joint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152005
+    m_Localized: stretches
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152006
+    m_Localized: '{0} mm'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152007
+    m_Localized: "\xD7{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152008
+    m_Localized: rest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152009
+    m_Localized: arms up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152010
+    m_Localized: arms down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152011
+    m_Localized: arms forward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152012
+    m_Localized: squat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152013
+    m_Localized: stride
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152014
+    m_Localized: twist and lean
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152015
+    m_Localized: head turned down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152016
+    m_Localized: head turned up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152017
+    m_Localized: '{0} {1}/{2}'
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

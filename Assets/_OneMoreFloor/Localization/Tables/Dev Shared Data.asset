@@ -55,6 +55,338 @@ MonoBehaviour:
     m_Key: mouse_hint
     m_Metadata:
       m_Items: []
+  - m_Id: 5274868339625984
+    m_Key: char_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151936
+    m_Key: char_row_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151937
+    m_Key: char_row_skin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151938
+    m_Key: char_row_hair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151939
+    m_Key: char_row_hat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151940
+    m_Key: char_row_scarf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151941
+    m_Key: char_row_shirt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151942
+    m_Key: char_row_pants
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151943
+    m_Key: char_row_pet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151944
+    m_Key: char_row_anim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151945
+    m_Key: char_body_Lean
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151946
+    m_Key: char_body_Athletic
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151947
+    m_Key: char_body_Stocky
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151948
+    m_Key: char_body_Tall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151949
+    m_Key: char_body_Compact
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151950
+    m_Key: char_all_bodies
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151951
+    m_Key: char_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151952
+    m_Key: char_item_Beanie
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151953
+    m_Key: char_item_Cap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151954
+    m_Key: char_item_Bucket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151955
+    m_Key: char_item_ChunkyWrap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151956
+    m_Key: char_item_Striped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151957
+    m_Key: char_item_Bandana
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151958
+    m_Key: char_item_Tee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151959
+    m_Key: char_item_Sweater
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151960
+    m_Key: char_item_ButtonUp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151961
+    m_Key: char_item_Jeans
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151962
+    m_Key: char_item_Cargo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151963
+    m_Key: char_item_Shorts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151964
+    m_Key: char_item_Cat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151965
+    m_Key: char_item_Robot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151966
+    m_Key: char_item_ButtonUp_Collar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151967
+    m_Key: char_item_ButtonUp_Buttons
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151968
+    m_Key: char_item_Jeans_Rivets
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151969
+    m_Key: char_item_Cargo_Buttons
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151970
+    m_Key: char_item_Shorts_Buttons
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151971
+    m_Key: char_item_Striped_Fringe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151972
+    m_Key: char_item_Cap_Brim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151973
+    m_Key: char_item_Cap_Button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151974
+    m_Key: char_item_Bucket_Brim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151975
+    m_Key: char_item_Cat_Eyes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151976
+    m_Key: char_item_Cat_Nose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151977
+    m_Key: char_item_Robot_Shell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151978
+    m_Key: char_item_Robot_Visor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151979
+    m_Key: char_item_Robot_Eyes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151980
+    m_Key: char_item_Robot_Antenna
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151981
+    m_Key: char_item_Robot_Thruster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151982
+    m_Key: char_item_Body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151983
+    m_Key: char_anim_idle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151984
+    m_Key: char_anim_walk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151985
+    m_Key: char_anim_run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151986
+    m_Key: char_anim_jump
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151987
+    m_Key: char_anim_stress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151988
+    m_Key: char_anim_tpose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151989
+    m_Key: char_random
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151990
+    m_Key: char_check
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151991
+    m_Key: char_check_all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151992
+    m_Key: char_lineup
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151993
+    m_Key: char_turntable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151994
+    m_Key: char_hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151995
+    m_Key: char_fit_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151996
+    m_Key: char_fit_hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151997
+    m_Key: char_fit_clean
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151998
+    m_Key: char_poses_checked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394151999
+    m_Key: char_checking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152000
+    m_Key: char_checked_all
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152001
+    m_Key: char_issue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152002
+    m_Key: char_kind_clip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152003
+    m_Key: char_kind_layer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152004
+    m_Key: char_kind_joint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152005
+    m_Key: char_kind_stretch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152006
+    m_Key: char_mm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152007
+    m_Key: char_ratio
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152008
+    m_Key: char_pose_rest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152009
+    m_Key: char_pose_arms_up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152010
+    m_Key: char_pose_arms_down
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152011
+    m_Key: char_pose_arms_forward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152012
+    m_Key: char_pose_squat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152013
+    m_Key: char_pose_stride
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152014
+    m_Key: char_pose_twist
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152015
+    m_Key: char_pose_head_turned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152016
+    m_Key: char_pose_head_up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 5274868394152017
+    m_Key: char_pose_clip
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

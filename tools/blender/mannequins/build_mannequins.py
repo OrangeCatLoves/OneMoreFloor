@@ -25,6 +25,9 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 from mq import body as mqbody  # noqa: E402
 from mq import base as mqbase  # noqa: E402
+from mq import fabrics as mqfabrics  # noqa: E402
+from mq import gear as mqgear  # noqa: E402
+from mq import pets as mqpets  # noqa: E402
 from mq import hair as mqhair  # noqa: E402
 from mq import head as mqhead  # noqa: E402
 from mq import sdf as mqsdf  # noqa: E402
@@ -78,7 +81,7 @@ def mesh_object(name, mesh, mat=None, location=(0, 0, 0)):
     return ob
 
 
-def make_mesh(name, verts, faces, mats, face_mat=None, uv=None, face_uv=None):
+def make_mesh(name, verts, faces, mats, face_mat=None, uv=None, face_uv=None, corner_uv=None):
     """A smooth-shaded mesh object: per-face material indices and per-vertex UVs are optional."""
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v) for v in np.asarray(verts)], [], [tuple(int(i) for i in f) for f in faces])
@@ -95,6 +98,11 @@ def make_mesh(name, verts, faces, mats, face_mat=None, uv=None, face_uv=None):
         uv = np.asarray(uv)
         for loop in me.loops:
             layer.data[loop.index].uv = tuple(uv[loop.vertex_index])
+    if corner_uv is not None:
+        layer = me.uv_layers.new(name="UVMap")
+        for poly in me.polygons:
+            for li, q in zip(poly.loop_indices, corner_uv[poly.index]):
+                layer.data[li].uv = tuple(q)
     if face_uv is not None:
         layer = me.uv_layers.new(name="UVMap")
         for poly in me.polygons:
@@ -585,8 +593,20 @@ def shoe_objects(b, mats):
     return verts, faces, fmat, wfoot
 
 
-def build_base(name, turn=False):
-    """Everything one base is made of, built and bound to its skeleton: returns (armature, objects, textures)."""
+def add_template_uv(ob, ids):
+    """A second UV set whose u is the body-template vertex each vertex sits over (exact in float up to 16M): Unity's
+    character builder hides body faces under clothes by it, and its fit checker pairs gear with skin by it."""
+    me = ob.data
+    layer = me.uv_layers.new(name="TemplateId")
+    ids = np.asarray(ids)
+    for loop in me.loops:
+        layer.data[loop.index].uv = (float(ids[loop.vertex_index]), 0.0)
+
+
+def build_base(name, turn=False, hats=False, info=None):
+    """Everything one base is made of, built and bound to its skeleton: returns (armature, objects, textures).
+    hats: also the hairstyle trimmed for each hat (Hair_<Hat>, hidden under the hat). info: a dict that receives
+    the body, template, weights, bones and the template's corrected faces (for gear)."""
     b = mqbody.Body(name)
     m = topo.build(b)
     bones = rig.skeleton(b)
@@ -606,6 +626,7 @@ def build_base(name, turn=False):
     stats = check_mesh(body)
     if stats["open_edges"] or stats["loose"]:
         raise RuntimeError(f"{name}: body mesh not closed: {stats}")
+    add_template_uv(body, np.arange(len(m.positions())))
     normals = np.array([v.normal[:] for v in body.data.vertices])
     parts = [(body, W)]
 
@@ -619,6 +640,12 @@ def build_base(name, turn=False):
     for ob in hair_objects(b, hair):
         ob.name = "Hair" if ob.name.startswith("Hair") else "Beard"
         parts.append((ob, one_bone(len(ob.data.vertices), "Head")))
+    if hats:
+        lo, hi = mqhair.head_box(h)
+        for hat in mqgear.HATS:
+            f = mqgear.hair_under_hat(h, mqhair.hair_field(h, name), hat)
+            ob = field_mesh(f"Hair_{hat}", f, lo, hi, 0.0016 * h.k, keep_outside=h.field, target=1000, mat=hair)
+            parts.append((ob, one_bone(len(ob.data.vertices), "Head")))
     sv, sf, smat, sw = shoe_objects(b, None)
     shoes = make_mesh("Shoes", sv, sf, [shoe_mat], face_uv=[mqbase.shoe_swatch_uv(i) for i in smat])
     ws = np.zeros((len(sv), len(bones)))
@@ -641,6 +668,9 @@ def build_base(name, turn=False):
             ob.data.update()
         for bone in bones:
             bone.head, bone.tail, bone.up = bone.head @ tmat, bone.tail @ tmat, bone.up @ tmat
+    if info is not None:
+        info.update(b=b, m=m, W=W, bones=bones, col=col,
+                    ctx=mqgear.Ctx(b, m, [tuple(pl.vertices) for pl in body.data.polygons]))
     arm = make_armature("Armature", bones)
     for ob, w in parts:
         bind(ob, arm, w, bones)
@@ -649,6 +679,97 @@ def build_base(name, turn=False):
             check_mesh_normals_only(ob)
     return arm, [ob for ob, _ in parts], {f"T_Mannequin_Skin_{name}": tex_skin, f"T_Mannequin_Eye_{name}": tex_eye,
                                           "T_Mannequin_ShoesSwatch": tex_shoe}
+
+
+# Pieces that wrap the neck but hang from the chest: they don't turn with the head (the head's share goes to the neck)
+# and follow the neck only partly (the rest goes to the upper chest), so a head turn doesn't wring them.
+NECK_WRAPS = ("ChunkyWrap", "Striped", "Bandana", "ButtonUp_Collar")
+
+
+def piece_weights(piece, info):
+    W, col = info["W"], info["col"]
+    if piece.bones:
+        w = np.zeros((len(piece.verts), W.shape[1]))
+        for bone, val in piece.bones.items():
+            w[:, col[bone]] = val
+        return w
+    w = W[piece.src].copy()
+    if piece.name.startswith(NECK_WRAPS):
+        head, neck, chest = col["Head"], col["Neck"], col["UpperChest"]
+        w[:, neck] += w[:, head]
+        w[:, head] = 0.0
+        w[:, chest] += 0.6 * w[:, neck]
+        w[:, neck] *= 0.4
+    return w
+
+
+def piece_src(piece, info):
+    """Each gear vertex's template vertex: its own, or (hats) the nearest head vertex."""
+    src = piece.src.copy()
+    if (src < 0).any():
+        ctx = info["ctx"]
+        src[src < 0] = mqgear.nearest_src(ctx, piece.verts[src < 0], ["head", "neck"])
+    return src
+
+
+def gear_pieces(info):
+    """Every item's pieces for this body: {item: [Piece]}."""
+    ctx = info["ctx"]
+    out = {item: fn(ctx) for item, fn in mqgear.BUILDERS.items()}
+    out.update({hat: fn(info["b"].headinfo) for hat, fn in mqgear.HAT_BUILDERS.items()})
+    return out
+
+
+def piece_object(piece, info, arm, mat):
+    ob = make_mesh(piece.name, piece.verts, piece.faces, [mat] if mat else [], corner_uv=piece.corner_uv)
+    check_mesh_normals_only(ob)
+    add_template_uv(ob, piece_src(piece, info))
+    bind(ob, arm, piece_weights(piece, info), info["bones"])
+    return ob
+
+
+GEAR_COLOUR = {"Tee": (0.10, 0.32, 0.36), "Sweater": (0.42, 0.08, 0.07), "ButtonUp": (0.55, 0.60, 0.70),
+               "Jeans": (0.08, 0.14, 0.30), "Cargo": (0.22, 0.24, 0.13), "Shorts": (0.07, 0.09, 0.16),
+               "Beanie": (0.55, 0.35, 0.08), "Cap": (0.06, 0.10, 0.22), "Bucket": (0.50, 0.45, 0.33),
+               "ChunkyWrap": (0.70, 0.64, 0.52), "Striped": (0.60, 0.12, 0.10), "Bandana": (0.55, 0.05, 0.05)}
+OUTFITS = [("Tee", "Jeans", "Beanie", "Striped"), ("Sweater", "Cargo", "Cap", "ChunkyWrap"),
+           ("ButtonUp", "Shorts", "Bucket", "Bandana")]
+
+
+def stage_gear():
+    """Check render: every body in the three outfits, posed (arms down, a knee up, a twist)."""
+    clear_scene()
+    names = [n for n in opt.bodies.split(",") if n]
+    cam = setup_studio()
+    trim = material("Trim", (0.75, 0.62, 0.35), rough=0.4)
+    mats = {k: material(k, c, rough=0.75) for k, c in GEAR_COLOUR.items()}
+    cells, cw, ch = [], 420, 640
+    groups = []
+    for name in names:
+        t = time.time()
+        info = {}
+        arm, objs, _ = build_base(name, hats=True, info=info)
+        pieces = gear_pieces(info)
+        gear_obs = {}
+        for item, plist in pieces.items():
+            gear_obs[item] = [piece_object(pc, info, arm, mats[item] if pc.name == item else trim) for pc in plist]
+            log(f"{name} {item}: " + ", ".join(f"{pc.name} {len(pc.verts)}v" for pc in plist))
+        test_pose(arm)
+        groups.append((name, arm, objs, gear_obs))
+        log(f"{name} gear built in {time.time() - t:.1f} s")
+    for oi, outfit in enumerate(OUTFITS):
+        for view, yaw in (("front", 0), ("threequarter", -40)):
+            for name, arm, objs, gear_obs in groups:
+                hat = outfit[2]
+                show = [o for o in objs if o.name.split(".")[0] not in ("Trunks", "Hair") and not o.name.startswith("Hair_")]
+                show += [o for o in objs if o.name.split(".")[0] == f"Hair_{hat}"]
+                for item in outfit:
+                    show += gear_obs[item]
+                f = os.path.join(OUT, f"_cell_{oi}_{view}_{name}.png")
+                shoot(cam, show, yaw, f, cw, ch, lens=70)
+                cells.append(f)
+    contact_sheet(cells, len(groups), cw, ch, os.path.join(OUT, "gear.jpg"))
+    log("wrote gear.jpg")
 
 
 def check_mesh_normals_only(ob):
@@ -678,22 +799,252 @@ def check_mesh_normals_only(ob):
     bm.free()
 
 
+CHAR_DIR = os.path.dirname(UNITY_DIR)                     # Assets/_OneMoreFloor/Art/Shared/Characters
+GEAR_DIR = os.path.join(CHAR_DIR, "Gear")
+PET_DIR = os.path.join(CHAR_DIR, "Pets")
+SKIN_TONES = [(0.96, 0.84, 0.76), (0.93, 0.78, 0.68), (0.86, 0.68, 0.55), (0.80, 0.60, 0.46), (0.68, 0.48, 0.34),
+              (0.55, 0.37, 0.25), (0.45, 0.30, 0.20), (0.36, 0.23, 0.15)]
+HAIR_COLOURS = [(0.04, 0.035, 0.03), (0.16, 0.11, 0.08), (0.26, 0.17, 0.11), (0.45, 0.30, 0.17), (0.62, 0.46, 0.28),
+                (0.80, 0.66, 0.42), (0.55, 0.22, 0.10), (0.60, 0.60, 0.62)]
+DEFAULT_LOOK = {"Lean": (1, 2), "Athletic": (3, 0), "Stocky": (5, 1), "Tall": (0, 4), "Compact": (7, 0)}
+
+
+def to_unity(p):
+    """Builder space (z up, facing -y, left +x) to Unity's (y up, facing +z, left -x)."""
+    return [round(float(-p[0]), 5), round(float(p[2]), 5), round(float(-p[1]), 5)]
+
+
+def mesh_vertices(ob):
+    co = np.empty(len(ob.data.vertices) * 3)
+    ob.data.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3)
+
+
 def stage_export():
-    """One FBX per body (T-pose rest, the skeleton and every base part) and its skin and eye textures."""
+    """Everything Unity and the web review need: five body FBXs (with hats' hairstyles), one FBX per item (the
+    Athletic shape plus a blendshape per other body), the two pets, their textures, and MannequinData.json."""
+    import json
     import export_unity
-    os.makedirs(os.path.join(UNITY_DIR, "Textures"), exist_ok=True)
-    for name in [n for n in opt.bodies.split(",") if n]:
+    names = [n for n in opt.bodies.split(",") if n]
+    names = sorted(names, key=lambda n: n != mqgear.REFERENCE)      # the reference body first (see mq/gear.py)
+    for d in (os.path.join(UNITY_DIR, "Textures"), os.path.join(GEAR_DIR, "Textures"), PET_DIR):
+        os.makedirs(d, exist_ok=True)
+    data = {"version": 1, "skinTones": SKIN_TONES, "hairColours": HAIR_COLOURS, "bodies": [], "items": [],
+            "materials": []}
+    gear, infos = {}, {}
+    for name in names:
         clear_scene()
         t = time.time()
-        arm, objs, texs = build_base(name, turn=opt.turn_test)   # --turn-test: import-rule test only
+        info = {}
+        arm, objs, texs = build_base(name, hats=True, info=info)
         path = os.path.join(UNITY_DIR, f"SK_Mannequin_{name}.fbx")
         export_unity.export_character(path, arm, objs)
         for tname, img in texs.items():
             textures.save_png(img, os.path.join(UNITY_DIR, "Textures", f"{tname}.png"))
-        counts = {ob.name: len(ob.data.polygons) for ob in objs}
-        log(f"exported {path}: {counts} in {time.time() - t:.1f} s")
+        log(f"exported {path}: " + ", ".join(f"{ob.name} {len(ob.data.polygons)}" for ob in objs) + f" in {time.time() - t:.1f} s")
+        for item, plist in gear_pieces(info).items():
+            gear.setdefault(item, {})[name] = plist
+        infos[name] = info
+        skin_i, hair_i = DEFAULT_LOOK[name]
+        data["bodies"].append({
+            "name": name, "file": f"SK_Mannequin_{name}", "skinTone": skin_i, "hairColour": hair_i,
+            "anchors": [{"name": k, "bone": v["bone"], "position": to_unity(v["position"])}
+                        for k, v in mqgear.anchors(info["ctx"]).items()]})
+    # Gear: the reference body's pieces, with the other bodies as blendshapes.
+    ref = infos[mqgear.REFERENCE]
+    slot_of = {item: slot for slot, items in mqgear.SLOTS.items() for item in items}
+    slot_of.update({hat: "Hat" for hat in mqgear.HATS})
+    for item, per_body in gear.items():
+        clear_scene()
+        arm = make_armature("Armature", ref["bones"])
+        objs = []
+        for i, pc in enumerate(per_body[mqgear.REFERENCE]):
+            ob = piece_object(pc, ref, arm, None)
+            ob.shape_key_add(name="Basis", from_mix=False)
+            for name in names:
+                if name == mqgear.REFERENCE:
+                    continue
+                other = per_body[name][i]
+                if len(other.verts) != len(pc.verts) or len(other.faces) != len(pc.faces):
+                    raise RuntimeError(f"{item}/{pc.name}: {name} has {len(other.verts)} vertices, "
+                                       f"{mqgear.REFERENCE} has {len(pc.verts)}")
+                sk = ob.shape_key_add(name=name, from_mix=False)
+                sk.data.foreach_set("co", other.verts.astype(np.float32).ravel())
+            objs.append(ob)
+        path = os.path.join(GEAR_DIR, f"SK_Gear_{item}.fbx")
+        export_unity.export_character(path, arm, objs)
+        main = per_body[mqgear.REFERENCE][0]
+        # Only clothes cut from the template hide skin; scarves and hats sit over it.
+        hidden = mqgear.hidden_template_vertices(ref["ctx"], main) if slot_of[item] in ("Shirt", "Pants") else []
+        data["items"].append({"name": item, "slot": slot_of[item], "file": f"SK_Gear_{item}",
+                              "pieces": [pc.name for pc in per_body[mqgear.REFERENCE]],
+                              "hidden": [int(i) for i in hidden], "hair": f"Hair_{item}" if item in mqgear.HATS else "",
+                              "anchor": "", "copyWeights": item not in mqgear.HATS})
+        log(f"exported {path}: " + ", ".join(f"{ob.name} {len(ob.data.polygons)}" for ob in objs) + f", hides {len(hidden)}")
+    for tname, img in mqfabrics.textures().items():
+        textures.save_png(img, os.path.join(GEAR_DIR, "Textures", f"{tname}.png"))
+    for piece, (tex, col, smooth, metal) in mqfabrics.MATERIALS.items():
+        data["materials"].append({"piece": piece, "texture": tex, "colour": list(col), "smoothness": smooth,
+                                  "metallic": metal, "emission": None})
+    # Pets.
+    pet_tex = {"T_Pet_CatFur": mqpets.cat_texture(), "T_Pet_CatEye": mqpets.cat_eye_texture()}
+    for tname, img in pet_tex.items():
+        textures.save_png(img, os.path.join(PET_DIR, f"{tname}.png"))
+    anchor_of = {"Cat": "ShoulderPet", "Robot": "HoverPet"}
+    for pet, (bones, parts_fn) in mqpets.PETS.items():
+        clear_scene()
+        arm = make_armature("Armature", bones)
+        objs = []
+        for pname, field, lo, hi, step, target, wfn, uvfn in parts_fn():
+            ob = field_mesh(pname, field, lo, hi, step, target=target)
+            V = mesh_vertices(ob)
+            if uvfn is not None:
+                set_uvs(ob, uvfn(V))
+            else:
+                set_uvs(ob, np.full((len(V), 2), 0.5))
+            check_mesh_normals_only(ob)
+            bind(ob, arm, wfn(V), bones)
+            objs.append(ob)
+        path = os.path.join(PET_DIR, f"SK_Pet_{pet}.fbx")
+        export_unity.export_character(path, arm, objs)
+        data["items"].append({"name": pet, "slot": "Pet", "file": f"SK_Pet_{pet}", "pieces": [o.name for o in objs],
+                              "hidden": [], "hair": "", "anchor": anchor_of[pet], "copyWeights": False})
+        log(f"exported {path}: " + ", ".join(f"{ob.name} {len(ob.data.polygons)}" for ob in objs))
+    for piece, (tex, col, smooth, metal, emis) in mqpets.PET_MATERIALS.items():
+        data["materials"].append({"piece": piece, "texture": tex, "colour": list(col), "smoothness": smooth,
+                                  "metallic": metal, "emission": list(emis) if emis else None})
+    with open(os.path.join(CHAR_DIR, "MannequinData.json"), "w", encoding="utf8", newline="\n") as fh:
+        json.dump(data, fh, separators=(",", ":"))
+    log("wrote MannequinData.json")
+
+
+def relaxed_pose(arm_ob, t):
+    """The review page's idle at time t (seconds, loops every 4 s): arms relaxed at the sides, fingers loosely curled,
+    slow breathing, a slight weight shift and the head looking about."""
+    for pb in arm_ob.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = (1, 0, 0, 0)
+    w = 2 * math.pi * t / 4.0
+    breathe = math.sin(w)
+    for s, side in ((1, "Left"), (-1, "Right")):
+        rotate_world(arm_ob, f"{side}LowerArm", (0, 0, 1), -s * (14 + 2 * breathe))
+        rotate_world(arm_ob, f"{side}UpperArm", (1, 0, 0), 4 + 1.5 * math.sin(w + s))
+        rotate_world(arm_ob, f"{side}UpperArm", (0, 1, 0), s * (71 - 1.2 * breathe))
+        rotate_world(arm_ob, f"{side}Shoulder", (0, 1, 0), s * (4 - 0.8 * breathe))
+        rotate_world(arm_ob, f"{side}Hand", (1, 0, 0), 6)
+        for f, curl in (("Index", 16), ("Middle", 20), ("Ring", 24), ("Little", 28)):
+            for part in ("Proximal", "Intermediate", "Distal"):
+                rotate_world(arm_ob, f"{side}{f}{part}", (0, 1, 0), s * curl)
+        rotate_world(arm_ob, f"{side}ThumbIntermediate", (0, 0, 1), s * 12)
+    rotate_world(arm_ob, "Chest", (1, 0, 0), -1.6 * breathe)
+    rotate_world(arm_ob, "Spine", (0, 1, 0), 1.2 * math.sin(w / 2))
+    rotate_world(arm_ob, "Head", (0, 0, 1), 7 * math.sin(w / 2 + 0.6))
+    rotate_world(arm_ob, "Neck", (1, 0, 0), -2 + 1.5 * math.sin(w / 2))
+    bpy.context.view_layer.update()
+
+
+def idle_action(arm_ob, fps=24, seconds=8):
+    """Bake relaxed_pose into an action on the armature (8 s, a clean loop)."""
+    scn = bpy.context.scene
+    scn.render.fps = fps
+    arm_ob.animation_data_create()
+    act = bpy.data.actions.new("Idle")
+    arm_ob.animation_data.action = act
+    for f in range(fps * seconds + 1):
+        relaxed_pose(arm_ob, f / fps)
+        for pb in arm_ob.pose.bones:
+            pb.keyframe_insert("rotation_quaternion", frame=f + 1)
+    scn.frame_start, scn.frame_end = 1, fps * seconds + 1
+    return act
+
+
+def gear_material(piece, cache, images):
+    if piece in cache:
+        return cache[piece]
+    tex, col, smooth, metal = mqfabrics.MATERIALS[piece]
+    if tex not in images:
+        images[tex] = image_from(FABRICS[tex], tex)
+    m = textured_material(f"M_Gear_{piece}", images[tex], rough=1 - smooth)
+    cache[piece] = m
+    return m
+
+
+FABRICS = {}
+
+
+def to_gltf(p):
+    """Builder space (z up, facing -y) to glTF's (y up, facing +z)."""
+    return [round(float(p[0]), 5), round(float(p[2]), 5), round(float(-p[1]), 5)]
+
+
+def export_gltf(path):
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLTF_SEPARATE", export_texture_dir="textures",
+                              export_yup=True, export_skins=True, export_animations=True, export_morph=False,
+                              export_materials="EXPORT", export_image_format="AUTO", export_apply=False)
+
+
+def stage_review():
+    """Files for the web review page (Temp/mannequins/review): a glTF per body with every hairstyle, every gear item
+    fitted to that body and the idle animation; one glTF with both pets; data.json with the items, anchors, hidden
+    body vertices, palettes and materials."""
+    import json
+    out = os.path.join(opt.out, "review")
+    os.makedirs(out, exist_ok=True)
+    FABRICS.update(mqfabrics.textures())
+    names = [n for n in opt.bodies.split(",") if n]
+    slot_of = {item: slot for slot, items in mqgear.SLOTS.items() for item in items}
+    data = {"skinTones": SKIN_TONES, "hairColours": HAIR_COLOURS, "bodies": [], "items": [], "materials": {}}
+    for name in names:
+        clear_scene()
+        info = {}
+        arm, objs, _ = build_base(name, hats=True, info=info)
+        cache, images = {}, {}
+        hidden = {}
+        for item, plist in gear_pieces(info).items():
+            for pc in plist:
+                piece_object(pc, info, arm, gear_material(pc.name, cache, images))
+            if slot_of.get(item) in ("Shirt", "Pants"):
+                hidden[item] = [int(i) for i in mqgear.hidden_template_vertices(info["ctx"], plist[0])]
+            if name == names[0]:
+                data["items"].append({"name": item, "slot": slot_of.get(item, "Hat"),
+                                      "pieces": [pc.name for pc in plist]})
+        idle_action(arm)
+        export_gltf(os.path.join(out, f"{name}.gltf"))
+        skin_i, hair_i = DEFAULT_LOOK[name]
+        data["bodies"].append({"name": name, "file": f"{name}.gltf", "skinTone": skin_i, "hairColour": hair_i,
+                               "hidden": hidden,
+                               "anchors": {k: {"bone": v["bone"], "position": to_gltf(v["position"])}
+                                           for k, v in mqgear.anchors(info["ctx"]).items()}})
+        log(f"review: {name}")
+    # Pets, side by side in one file (the page attaches each to its anchor).
+    clear_scene()
+    images = {"T_Pet_CatFur": image_from(mqpets.cat_texture(), "T_Pet_CatFur"),
+              "T_Pet_CatEye": image_from(mqpets.cat_eye_texture(), "T_Pet_CatEye"),
+              "T_Gear_Trim": image_from(FABRICS["T_Gear_Trim"], "T_Gear_Trim")}
+    for pet, (bones, parts_fn) in mqpets.PETS.items():
+        parm = make_armature(f"Pet_{pet}", bones)
+        for pname, field, lo, hi, step, target, wfn, uvfn in parts_fn():
+            tex, col, smooth, metal, emis = mqpets.PET_MATERIALS[pname]
+            ob = field_mesh(pname, field, lo, hi, step, target=target,
+                            mat=textured_material(f"M_Pet_{pname}", images[tex], rough=1 - smooth))
+            V = mesh_vertices(ob)
+            set_uvs(ob, uvfn(V) if uvfn is not None else np.full((len(V), 2), 0.5))
+            check_mesh_normals_only(ob)
+            bind(ob, parm, wfn(V), bones)
+        data["items"].append({"name": pet, "slot": "Pet", "pieces": [p[0] for p in parts_fn()],
+                              "anchor": {"Cat": "ShoulderPet", "Robot": "HoverPet"}[pet]})
+    export_gltf(os.path.join(out, "Pets.gltf"))
+    for piece, (tex, col, smooth, metal) in mqfabrics.MATERIALS.items():
+        data["materials"][piece] = {"colour": list(col), "smoothness": smooth, "metallic": metal}
+    for piece, (tex, col, smooth, metal, emis) in mqpets.PET_MATERIALS.items():
+        data["materials"][piece] = {"colour": list(col), "smoothness": smooth, "metallic": metal,
+                                    "emission": list(emis) if emis else None}
+    with open(os.path.join(out, "data.json"), "w", encoding="utf8", newline="\n") as fh:
+        json.dump(data, fh, separators=(",", ":"))
+    log("review files written")
 
 
 t0 = time.time()
-{"body": stage_body, "faces": stage_faces, "rig": stage_rig, "export": stage_export}[opt.stage]()
+{"body": stage_body, "faces": stage_faces, "rig": stage_rig, "export": stage_export, "gear": stage_gear,
+ "review": stage_review}[opt.stage]()
 log(f"done in {time.time() - t0:.0f} s")

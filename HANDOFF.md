@@ -25,6 +25,21 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 
 ## Log (newest first)
 
+### 2026-12-11 — Claude Code — mannequins: gear, pets, Unity switcher and fit checker, web review (WIP)
+- Did: all of the owner's character brief is built, waiting for his review.
+  - Gear: 3 hats, 3 scarves, 3 shirts and 3 pants, each fitted to the shared body template with one blendshape per body, the body's weights (neck wraps don't turn with the head), procedural fabric textures, and the body faces each shirt or pants covers. Hats come with a trimmed hairstyle per body. Pets: a shoulder cat and a hover robot on anchor bones.
+  - Unity: `MannequinCatalog` (made by OneMoreFloor > Setup > Character Catalog from `MannequinData.json`), `CharacterBuilder`, `PetMotion`, `FitChecker`; the switcher scene `Assets/_OneMoreFloor/Dev/Scenes/CharacterSwitcher.unity` (menu OneMoreFloor > Setup > Character Switcher Scene).
+  - Tests: `CharacterTests` (EditMode) and `CharacterSwitcherTests` (PlayMode).
+  - Web review: `tools/blender/mannequins/review/index.html` plus `--stage review` files, packed by `review/pack.py`, published privately on Claude.ai (Mannequin fitting room).
+  - Fit fixes from the checker: hat rims out of the scalp, neck wraps don't turn with the head, cat moved off the jaw, bandana band wider and knot tails in front of the collar. Built characters get an `AnimationEventSink` so the starter animations' footstep events don't log errors.
+  - Checks: EditMode 114/114 and PlayMode 37/37 passed in the PC's open Unity (6 new character tests), no compile errors.
+- Files: `tools/blender/mannequins/`, `Assets/_OneMoreFloor/Art/Shared/Characters/` (Gear, Pets, MannequinData.json), `Assets/_OneMoreFloor/Game/Characters/`, `Assets/_OneMoreFloor/Dev/` (switcher), `Assets/_OneMoreFloor/Editor/CharacterSetup.cs`, `Assets/_OneMoreFloor/Data/MannequinCatalog.asset`, Dev string table, tests, `docs/PROJECT_CONTEXT.md` section 7.
+- Other agent needs to know: Claude Code still owns the character work, including inside `tools/blender/` and `Assets/_OneMoreFloor/Art/` (owner, 10 Dec 2026). After re-exporting from Blender, run OneMoreFloor > Setup > Character Switcher Scene.
+- Known limits (the fit checker reports them): shirts stretch at the armpits with arms fully up, pants at the crotch in a wide stride; the cat touches the shoulder when the arms go up.
+- Owner to check: the review page, and the switcher scene in Play mode on the home PC.
+- Next: the owner's feedback on the looks; then the characters go on the player prefab (build order).
+
+
 ### 2026-12-10 — Claude Code — mannequins: 5 bodies with faces, hair, shoes, trunks (WIP)
 - Did: built the mannequin generator (headless Blender on the home PC): one shared body template for all 5 bodies (Lean, Athletic, Stocky, Tall, Compact), Humanoid rig and weights, faces (eyes, lids, brows, ears, nose, lips), a hairstyle per body plus the Stocky beard, plain sneakers, base trunks, and the skin and eye textures. All 5 export to FBX and import in Unity as valid Humanoids that play the starter idle.
 - Files: `tools/blender/mannequins/` (the generator, `mq/` modules). The FBXs and textures exist only on the home PC (`Assets/_OneMoreFloor/Art/Shared/Characters/Mannequins/`); they are not committed yet because the issues below are still open.
