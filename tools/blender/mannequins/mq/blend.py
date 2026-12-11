@@ -1,0 +1,341 @@
+"""Blender helpers for the mannequin builder: meshes, materials, armatures, the studio and contact sheets
+(Claude Code, 12 Dec 2026). Only this module and the builder script touch bpy."""
+import math
+import os
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+
+def clear_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def material(name, colour, rough=0.6, metal=0.0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*colour, 1.0)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metal
+    return m
+
+
+def image_from(img, name, colorspace="sRGB"):
+    """A packed Blender image from an RGBA float array (row 0 = top)."""
+    h, w = img.shape[:2]
+    im = bpy.data.images.new(name, w, h, alpha=True)
+    im.colorspace_settings.name = colorspace
+    im.pixels.foreach_set(np.flipud(img).astype(np.float32).ravel())
+    im.pack()
+    return im
+
+
+def textured_material(name, img, rough=0.5, tint=None, gloss=None):
+    """A material showing an image; with a tint, image x tint (how Unity's Lit shader combines Base Map and Color).
+    gloss: Unity's Smoothness when its source is the image's alpha (roughness = 1 - alpha x gloss)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    b = nt.nodes["Principled BSDF"]
+    if tint is None:
+        nt.links.new(tex.outputs["Color"], b.inputs["Base Color"])
+    else:
+        mul = nt.nodes.new("ShaderNodeMix")
+        mul.data_type = "RGBA"
+        mul.blend_type = "MULTIPLY"
+        mul.inputs["Factor"].default_value = 1.0
+        nt.links.new(tex.outputs["Color"], mul.inputs[6])
+        mul.inputs[7].default_value = (*tint, 1.0)
+        nt.links.new(mul.outputs[2], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = rough
+    if gloss is not None:
+        img.alpha_mode = "CHANNEL_PACKED"
+        mul = nt.nodes.new("ShaderNodeMath")
+        mul.operation = "MULTIPLY_ADD"
+        mul.inputs[1].default_value = -gloss
+        mul.inputs[2].default_value = 1.0
+        nt.links.new(tex.outputs["Alpha"], mul.inputs[0])
+        nt.links.new(mul.outputs[0], b.inputs["Roughness"])
+    return m
+
+
+def skin_material(name, img, mask, tone, hair, rough=0.5, gloss=None):
+    """Skin as Unity shows it: the tint texture x the skin tone, turning to the hair colour where the stubble mask
+    says (Unity: Lit's detail mask and a detail albedo of hair / tone; see CharacterBuilder)."""
+    m = textured_material(name, img, rough=rough, tint=tone, gloss=gloss)
+    nt = m.node_tree
+    tex = next(n for n in nt.nodes if n.type == "TEX_IMAGE" and n.image == img)
+    mix = next(n for n in nt.nodes if n.type == "MIX")
+    mk = nt.nodes.new("ShaderNodeTexImage")
+    mk.image = mask
+    mask.colorspace_settings.name = "Non-Color"
+    colour = nt.nodes.new("ShaderNodeMix")
+    colour.data_type = "RGBA"
+    colour.blend_type = "MIX"
+    nt.links.new(mk.outputs["Color"], colour.inputs["Factor"])
+    colour.inputs[6].default_value = (*tone, 1.0)
+    colour.inputs[7].default_value = (*hair, 1.0)
+    nt.links.new(colour.outputs[2], mix.inputs[7])
+    return m
+
+
+def make_mesh(name, verts, faces, mats=(), face_mat=None, uv=None, corner_uv=None, smooth=True):
+    """A mesh object. uv: per vertex; corner_uv: per face, a list of (u, v) per corner."""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in np.asarray(verts, dtype=np.float64)], [],
+                   [tuple(int(i) for i in f) for f in faces])
+    me.validate()
+    for m in mats:
+        me.materials.append(m)
+    if face_mat is not None:
+        me.polygons.foreach_set("material_index", np.asarray(face_mat, dtype=np.int32))
+    me.polygons.foreach_set("use_smooth", np.full(len(me.polygons), smooth, dtype=bool))
+    if uv is not None:
+        layer = me.uv_layers.new(name="UVMap")
+        lv = np.empty(len(me.loops), dtype=np.int64)
+        me.loops.foreach_get("vertex_index", lv)
+        layer.data.foreach_set("uv", np.asarray(uv, dtype=np.float32)[lv].ravel())
+    if corner_uv is not None:
+        layer = me.uv_layers.new(name="UVMap")
+        flat = np.array([q for f in corner_uv for q in f], dtype=np.float32)
+        layer.data.foreach_set("uv", flat.ravel())
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def add_id_uv(ob, ids, name="TemplateId"):
+    """A second UV set whose u is each vertex's body vertex id (Unity reads it to hide covered skin)."""
+    me = ob.data
+    layer = me.uv_layers.new(name=name)
+    lv = np.empty(len(me.loops), dtype=np.int64)
+    me.loops.foreach_get("vertex_index", lv)
+    uv = np.zeros((len(lv), 2), dtype=np.float32)
+    uv[:, 0] = np.asarray(ids, dtype=np.float32)[lv]
+    layer.data.foreach_set("uv", uv.ravel())
+
+
+def coords(ob):
+    co = np.empty(len(ob.data.vertices) * 3)
+    ob.data.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3)
+
+
+def set_coords(ob, P):
+    ob.data.vertices.foreach_set("co", np.asarray(P, dtype=np.float64).ravel())
+    ob.data.update()
+
+
+def evaluated_coords(ob):
+    deps = bpy.context.evaluated_depsgraph_get()
+    ev = ob.evaluated_get(deps)
+    me = ev.to_mesh()
+    co = np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", co)
+    ev.to_mesh_clear()
+    return co.reshape(-1, 3)
+
+
+def corrective_smooth(ob, target, mask, iterations=12, factor=0.5):
+    """Move a mesh to `target` (same vertices) and smooth away the skinning's pinches where `mask` > 0, keeping the
+    rest shape's detail (Blender's Corrective Smooth, bound to the mesh's current shape). Returns the coordinates."""
+    ob.shape_key_add(name="Basis", from_mix=False)
+    key = ob.shape_key_add(name="Target", from_mix=False)
+    key.data.foreach_set("co", np.asarray(target, dtype=np.float32).ravel())
+    key.value = 0.0
+    vg = ob.vertex_groups.new(name="SmoothMask")
+    for i in np.nonzero(mask > 1e-3)[0]:
+        vg.add([int(i)], float(min(mask[i], 1.0)), "REPLACE")
+    mod = ob.modifiers.new("CS", "CORRECTIVE_SMOOTH")
+    mod.rest_source = "BIND"
+    mod.smooth_type = "LENGTH_WEIGHTED"
+    mod.iterations = iterations
+    mod.factor = factor
+    mod.vertex_group = vg.name
+    mod.use_only_smooth = False
+    with bpy.context.temp_override(object=ob, active_object=ob):
+        bpy.ops.object.correctivesmooth_bind(modifier=mod.name)
+    key.value = 1.0
+    out = evaluated_coords(ob)
+    ob.modifiers.remove(mod)
+    ob.shape_key_clear()
+    ob.vertex_groups.remove(vg)
+    return out
+
+
+def make_armature(name, bones, location=(0, 0, 0)):
+    """An armature object with the given bones (heads, tails, parents), rolled so each bone's z axis faces `up`."""
+    arm = bpy.data.armatures.new(name)
+    ob = bpy.data.objects.new(name, arm)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = location
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = {}
+    for b in bones:
+        e = arm.edit_bones.new(b.name)
+        e.head = Vector(b.head)
+        e.tail = Vector(b.tail)
+        e.align_roll(Vector(b.up))
+        e.use_deform = True
+        eb[b.name] = e
+    for b in bones:
+        if b.parent:
+            eb[b.name].parent = eb[b.parent]
+            eb[b.name].use_connect = False
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return ob
+
+
+def bind(mesh_ob, arm_ob, W, bones):
+    """Vertex groups from the weight matrix, an Armature modifier, and the mesh parented to the armature."""
+    for j, b in enumerate(bones):
+        idx = np.nonzero(W[:, j])[0]
+        if len(idx) == 0:
+            continue
+        vg = mesh_ob.vertex_groups.new(name=b.name)
+        for i in idx:
+            vg.add([int(i)], float(W[i, j]), "REPLACE")
+    mod = mesh_ob.modifiers.new("Armature", "ARMATURE")
+    mod.object = arm_ob
+    mesh_ob.parent = arm_ob
+
+
+def setup_studio(samples=32, floor=True, look=None, exposure=0.0):
+    """Lights, floor, world and camera, made once; `shoot` points the camera and renders."""
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE"
+    scene.eevee.taa_render_samples = samples
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.exposure = exposure
+    if look:
+        try:
+            scene.view_settings.look = look
+        except TypeError:
+            print("no look", look)
+    world = bpy.data.worlds.new("Studio")
+    scene.world = world
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.20, 0.21, 0.23, 1)
+    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.6
+    for name, loc, energy, size in (("Key", (2.5, -3.5, 3.6), 900, 3.0), ("Fill", (-3.0, -2.5, 2.0), 320, 3.0),
+                                    ("Rim", (0.5, 3.5, 3.0), 500, 2.5)):
+        lamp = bpy.data.lights.new(name, "AREA")
+        lamp.energy = energy
+        lamp.size = size
+        ob = bpy.data.objects.new(name, lamp)
+        scene.collection.objects.link(ob)
+        ob.location = loc
+        ob.rotation_euler = (Vector((0, 0, 1.0)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    if floor:
+        me = bpy.data.meshes.new("Floor")
+        me.from_pydata([(-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0)], [], [(0, 1, 2, 3)])
+        fo = bpy.data.objects.new("Floor", me)
+        scene.collection.objects.link(fo)
+        me.materials.append(material("Floor", (0.30, 0.31, 0.33), rough=0.9))
+    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    return cam
+
+
+def shoot(cam, objects, yaw, path, w, h, lens=70, box=None, pitch=0.0):
+    """Render `objects` (other meshes hidden) from direction `yaw` (0 = front, 90 = the character's left), framed to
+    fit their bounds or `box` (lo, hi), to `path` (PNG)."""
+    scene = bpy.context.scene
+    scene.render.resolution_x, scene.render.resolution_y = w, h
+    keep = set(objects)
+    for ob in scene.objects:
+        if ob.type == "MESH" and ob.name != "Floor":
+            ob.hide_render = ob not in keep
+    bpy.context.view_layer.update()
+    if box is None:
+        deps = bpy.context.evaluated_depsgraph_get()
+        pts = []
+        for ob in objects:
+            ev = ob.evaluated_get(deps)
+            me = ev.to_mesh()
+            co = np.empty(len(me.vertices) * 3)
+            me.vertices.foreach_get("co", co)
+            M = np.array(ev.matrix_world)
+            pts.append(co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3])
+            ev.to_mesh_clear()
+        pts = np.vstack(pts)
+        lo, hi = pts.min(0), pts.max(0)
+    else:
+        lo, hi = np.asarray(box[0], float), np.asarray(box[1], float)
+    a = math.radians(yaw)
+    right = np.array([math.cos(a), math.sin(a), 0.0])
+    corners = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])])
+    across = np.ptp(corners @ right)
+    tall = hi[2] - lo[2]
+    cam.data.lens = lens
+    cam.data.sensor_fit = "HORIZONTAL"
+    fx = math.atan(18.0 / lens)
+    fy = math.atan(18.0 * h / w / lens)
+    depth = np.ptp(corners @ np.array([-math.sin(a), math.cos(a), 0]))
+    d = max(across / 2 / math.tan(fx), tall / 2 / math.tan(fy)) * 1.06 + depth / 2
+    c = (lo + hi) / 2
+    p = math.radians(pitch)
+    cam.location = Vector(c) + Vector((math.sin(a) * d * math.cos(p), -math.cos(a) * d * math.cos(p), d * math.sin(p)))
+    cam.rotation_euler = (Vector(c) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.render.filepath = path
+    scene.render.image_settings.file_format = "PNG"
+    bpy.ops.render.render(write_still=True)
+
+
+def contact_sheet(cells, cols, cw, ch, path, quality=90):
+    """Stitch rendered PNGs (row-major) into one JPEG, deleting the cells."""
+    rows = (len(cells) + cols - 1) // cols
+    sheet = np.ones((rows * ch, cols * cw, 4), dtype=np.float32) * 0.1
+    for i, f in enumerate(cells):
+        img = bpy.data.images.load(f)
+        px = np.array(img.pixels[:], dtype=np.float32).reshape(img.size[1], img.size[0], 4)
+        r, c = divmod(i, cols)
+        y0 = (rows - 1 - r) * ch
+        sheet[y0:y0 + ch, c * cw:(c + 1) * cw] = px[:ch, :cw]
+        bpy.data.images.remove(img)
+        os.remove(f)
+    out = bpy.data.images.new("Sheet", cols * cw, rows * ch)
+    out.pixels.foreach_set(sheet.ravel())
+    out.filepath_raw = path
+    out.file_format = "JPEG"
+    bpy.context.scene.render.image_settings.quality = quality
+    out.save()
+    bpy.data.images.remove(out)
+
+
+def save_png(img, path):
+    """Write an RGBA float array (row 0 = top) as a PNG with Blender's image API."""
+    h, w = img.shape[:2]
+    im = bpy.data.images.new("save_" + os.path.basename(path), w, h, alpha=True)
+    im.pixels.foreach_set(np.flipud(img).astype(np.float32).ravel())
+    im.filepath_raw = path
+    im.file_format = "PNG"
+    im.save()
+    bpy.data.images.remove(im)
+
+
+def smart_uv(ob, angle=66.0, margin=0.006):
+    """Unwrap a mesh with Smart UV Project; returns (uv per loop, the loop indices of each polygon)."""
+    import math
+    bpy.context.view_layer.update()            # drops objects removed since (they show up as None otherwise)
+    for o in bpy.context.view_layer.objects:
+        if o is not None:
+            o.select_set(False)
+    bpy.context.view_layer.objects.active = ob
+    ob.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(angle), island_margin=margin, area_weight=0.0,
+                             correct_aspect=True, scale_to_bounds=True)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    me = ob.data
+    uv = np.zeros(len(me.loops) * 2)
+    me.uv_layers.active.data.foreach_get("uv", uv)
+    loops = [list(range(p.loop_start, p.loop_start + p.loop_total)) for p in me.polygons]
+    return uv.reshape(-1, 2), loops

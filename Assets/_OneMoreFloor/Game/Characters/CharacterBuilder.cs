@@ -63,10 +63,14 @@ namespace OneMoreFloor.Game.Characters
         private static readonly int Smoothness = Shader.PropertyToID("_Smoothness");
         private static readonly int Metallic = Shader.PropertyToID("_Metallic");
         private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+        private static readonly int DetailMask = Shader.PropertyToID("_DetailMask");
+        private static readonly int DetailAlbedoMap = Shader.PropertyToID("_DetailAlbedoMap");
+        private static readonly int SmoothnessChannel = Shader.PropertyToID("_SmoothnessTextureChannel");
 
         private readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
         private readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         private readonly Dictionary<GearSlot, GameObject> worn = new Dictionary<GearSlot, GameObject>();
+        private Texture2D stubbleColour;                          // the skin's detail albedo (see SetStubble)
 
         public MannequinCatalog Catalog { get => catalog; set => catalog = value; }
         public CharacterLook Look => look;
@@ -90,6 +94,8 @@ namespace OneMoreFloor.Game.Characters
                 Destroy(mat);
             materials.Clear();
             owned.Clear();
+            Destroy(stubbleColour);
+            stubbleColour = null;
         }
 
         public void Build(CharacterLook newLook)
@@ -200,7 +206,7 @@ namespace OneMoreFloor.Game.Characters
             return go;
         }
 
-        /// <summary>Hairstyle, trunks and the body's hidden faces, from what's worn.</summary>
+        /// <summary>Hairstyle, trunks and the body's hidden faces (under the trunks or the clothes), from what's worn.</summary>
         private void ApplyBodyParts(MannequinCatalog.BodyEntry body)
         {
             var hat = catalog.Item(look.hat);
@@ -214,6 +220,8 @@ namespace OneMoreFloor.Game.Characters
                 r.updateWhenOffscreen = true;
             }
             var hidden = new HashSet<int>();
+            if (string.IsNullOrEmpty(look.pants))
+                hidden.UnionWith(body.trunksHidden);              // the trunks are worn: the skin under them isn't drawn
             foreach (var slot in new[] { GearSlot.Shirt, GearSlot.Pants })
             {
                 var item = catalog.Item(look.Get(slot));
@@ -261,19 +269,23 @@ namespace OneMoreFloor.Game.Characters
             var body = CurrentBody;
             var skin = catalog.skinTones[Mathf.Clamp(SkinTone, 0, catalog.skinTones.Length - 1)];
             var hair = catalog.hairColours[Mathf.Clamp(HairColour, 0, catalog.hairColours.Length - 1)];
-            var skinMat = Owned("Skin", body.skinTexture, skin, 0.35f);
-            var hairMat = Owned("Hair", null, hair, 0.35f);
-            var eyeMat = Owned("Eye", body.eyeTexture, Color.white, 0.9f);
-            var shoeMat = Owned("Shoes", body.shoeTexture, Color.white, 0.3f);
-            var trunkMat = Owned("Trunks", null, new Color(0.06f, 0.06f, 0.07f), 0.15f);
+            // Smoothness: the textured parts keep theirs in the texture's alpha (scaled by the catalog's value).
+            var skinMat = Owned("Skin", catalog.skinMaterial, body.skinTexture, skin, catalog.skinSmoothness, true);
+            SetStubble(skinMat, body.stubbleTexture, skin, hair);
+            var hairMat = Owned("Hair", catalog.glossMapMaterial, body.hairTexture, hair, catalog.hairSmoothness, true);
+            var eyeMat = Owned("Eye", catalog.plainMaterial, body.eyeTexture, Color.white, catalog.eyeSmoothness, false);
+            var lashMat = Owned("Lashes", catalog.plainMaterial, null, catalog.lashColour, catalog.lashSmoothness, false);
+            var shoeMat = Owned("Shoes", catalog.glossMapMaterial, body.shoeTexture, Color.white, catalog.shoeSmoothness, true);
+            var trunkMat = Owned("Trunks", catalog.plainMaterial, null, catalog.trunksColour, catalog.trunksSmoothness, false);
             foreach (var r in Body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 if (r.transform.parent != Body.transform)
                     continue;                                     // gear and pets have their own
                 r.sharedMaterial = r.name switch
                 {
-                    "Body" or "Face" => skinMat,
+                    "Body" => skinMat,
                     "Eyes" => eyeMat,
+                    "Lashes" => lashMat,
                     "Shoes" => shoeMat,
                     "Trunks" => trunkMat,
                     _ => hairMat,                                 // Hair*, Beard, Brows
@@ -281,11 +293,13 @@ namespace OneMoreFloor.Game.Characters
             }
         }
 
-        private Material Owned(string key, Texture texture, Color colour, float smoothness)
+        /// <summary>A material of this builder's, copied from a catalog template the first time.</summary>
+        private Material Owned(string key, Material template, Texture texture, Color colour, float smoothness, bool glossMap)
         {
             if (!materials.TryGetValue(key, out var mat))
             {
-                mat = new Material(catalog.litShader) { name = "M_Mannequin_" + key };
+                mat = template != null ? new Material(template) : new Material(catalog.litShader);
+                mat.name = "M_Mannequin_" + key;
                 materials[key] = mat;
                 owned.Add(mat);
             }
@@ -293,8 +307,43 @@ namespace OneMoreFloor.Game.Characters
                 mat.SetTexture(BaseMap, texture);
             mat.SetColor(BaseColor, colour);
             mat.SetFloat(Smoothness, smoothness);
+            mat.SetFloat(SmoothnessChannel, glossMap ? 1f : 0f);
+            if (glossMap)
+                mat.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
+            else
+                mat.DisableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
             return mat;
         }
+
+        /// <summary>
+        /// Stubble, the beard's base and faded sides: the skin turns to the hair colour where the body's stubble mask
+        /// says (its alpha: Lit's detail mask). Lit multiplies the colour by twice the detail albedo there, so the
+        /// detail albedo is hair / tone / 2 (linear, per channel, may pass 1: a half-float texture) and full stubble
+        /// shows texture x hair colour, as in the generator's previews.
+        /// </summary>
+        private void SetStubble(Material mat, Texture2D mask, Color tone, Color hair)
+        {
+            if (mask == null)
+            {
+                mat.DisableKeyword("_DETAIL_MULX2");
+                return;
+            }
+            if (stubbleColour == null)
+                stubbleColour = new Texture2D(1, 1, TextureFormat.RGBAHalf, false, true)
+                {
+                    name = "StubbleColour",
+                    wrapMode = TextureWrapMode.Clamp,
+                    hideFlags = HideFlags.DontSave,
+                };
+            Color t = tone.linear, h = hair.linear;
+            stubbleColour.SetPixel(0, 0, new Color(Half(h.r, t.r), Half(h.g, t.g), Half(h.b, t.b), 1f));
+            stubbleColour.Apply(false);
+            mat.SetTexture(DetailMask, mask);
+            mat.SetTexture(DetailAlbedoMap, stubbleColour);
+            mat.EnableKeyword("_DETAIL_MULX2");
+        }
+
+        private static float Half(float hair, float tone) => 0.5f * hair / Mathf.Max(tone, 1e-3f);
 
         private Material PieceMaterial(string piece)
         {
@@ -302,7 +351,9 @@ namespace OneMoreFloor.Game.Characters
             if (materials.TryGetValue(key, out var mat))
                 return mat;
             var spec = catalog.Material(piece);
-            mat = new Material(catalog.litShader) { name = "M_Gear_" + piece };
+            var template = spec != null && spec.emissive ? catalog.emissiveMaterial : catalog.plainMaterial;
+            mat = template != null ? new Material(template) : new Material(catalog.litShader);
+            mat.name = "M_Gear_" + piece;
             if (spec != null)
             {
                 if (spec.texture != null)

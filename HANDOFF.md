@@ -25,6 +25,25 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 
 ## Log (newest first)
 
+### 2026-12-12 — Claude Code — mannequins rebuilt on MakeHuman (WIP; gear not yet refitted)
+- Did: the owner rejected the old faces and bodies. He chose a MakeHuman (CC0) base, lightly stylised. Rebuilt the five bodies with this pipeline: `tools/blender/mannequins/build_humans.py` with the new `mq/` modules: human, mh, face, groom, basewear, sneaker, skin, pose.
+  - Bodies: MakeHuman faces, painted skin, eyes and lashes, five hairstyles and Stocky's beard, modelled sneakers and trunks.
+  - Exported to Unity. All five import as valid Humanoids and idle, walk and run correctly.
+  - The skin under the trunks isn't drawn (`trunksHidden`). Ambient occlusion is now baked with the legs apart, which removed a dark ring on the inner thighs.
+  - New URP material templates live in `Data/Characters/`, including a stubble detail mask.
+- In progress: `mq/wear.py` refits the 12 clothes and hats to the new bodies. Each item is cut from the skin once on Athletic and reused on the other bodies, so the blendshapes keep working. Its core is written but not yet run. Still to write: the garment specs, scarves, hats, hair under hats, a gear preview stage and the gear export.
+  - Until then, MannequinData.json lists only the bodies and the two pets, so the gear EditMode tests fail.
+- Files: `tools/blender/mannequins/`, `art-source/makehuman/`, `Assets/_OneMoreFloor/Art/Shared/Characters/`, `Data/`, `Editor/`, `Game/Characters/`, `Tests/EditMode/CharacterTests.cs`.
+- Other agent needs to know: Claude Code still owns the character work, including Codex's folders.
+- Owner to check: the checkpoint 1 review page (bodies, faces, hair, sneakers) needs his OK or changes.
+- Next:
+  - Finish wear.py and re-export the gear, then run the fit checker and the tests.
+  - Republish the fitting-room page.
+  - Delete the old SDF modules and `T_Mannequin_ShoesSwatch.png`.
+  - Add `ASSET_LOG.csv` rows for the MakeHuman data.
+  - Fix `ProjectSettings/TagManager.asset` with Unity closed. A past commit stripped the trailing spaces from its empty layer entries (`  - `).
+  - Record the decisions in PROJECT_CONTEXT section 7.
+
 ### 2026-12-11 — Claude Code — mannequins: gear, pets, Unity switcher and fit checker, web review (WIP)
 - Did: all of the owner's character brief is built, waiting for his review.
   - Gear: 3 hats, 3 scarves, 3 shirts and 3 pants, each fitted to the shared body template with one blendshape per body, the body's weights (neck wraps don't turn with the head), procedural fabric textures, and the body faces each shirt or pants covers. Hats come with a trimmed hairstyle per body. Pets: a shoulder cat and a hover robot on anchor bones.

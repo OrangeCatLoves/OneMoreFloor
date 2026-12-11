@@ -23,10 +23,16 @@ namespace OneMoreFloor.EditorTools
         /// </summary>
         private void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(Folder, StringComparison.Ordinal) ||
-                !Path.GetFileName(assetPath).Contains("Swatch"))
+            if (!assetPath.StartsWith(Folder, StringComparison.Ordinal))
                 return;
             var importer = (TextureImporter)assetImporter;
+            if (Path.GetFileName(assetPath).StartsWith("T_Mannequin_Stubble_", StringComparison.Ordinal))
+            {
+                importer.sRGBTexture = false;                     // a mask (in the alpha), not a colour
+                return;
+            }
+            if (!Path.GetFileName(assetPath).Contains("Swatch"))
+                return;
             importer.filterMode = UnityEngine.FilterMode.Point;
             importer.mipmapEnabled = false;
             importer.textureCompression = TextureImporterCompression.Uncompressed;

@@ -46,7 +46,8 @@ namespace OneMoreFloor.Tests.EditMode
             {
                 var animator = body.prefab.GetComponent<Animator>();
                 Assert.That(animator != null && animator.avatar != null && animator.avatar.isHuman, $"{body.name} is a Humanoid");
-                Assert.That(body.skinTexture && body.eyeTexture && body.shoeTexture, $"{body.name} textures");
+                Assert.That(body.skinTexture && body.stubbleTexture && body.hairTexture && body.eyeTexture && body.shoeTexture,
+                            $"{body.name} textures");
                 Assert.That(body.anchors.Select(a => a.name), Is.EquivalentTo(new[] { "ShoulderPet", "HoverPet" }));
             }
             var expected = new Dictionary<GearSlot, int> { { GearSlot.Hat, 3 }, { GearSlot.Scarf, 3 }, { GearSlot.Shirt, 3 }, { GearSlot.Pants, 3 }, { GearSlot.Pet, 2 } };
@@ -57,6 +58,45 @@ namespace OneMoreFloor.Tests.EditMode
                     Assert.That(catalog.Material(piece)?.texture, Is.Not.Null, $"{item.name}/{piece} has a material");
             Assert.That(catalog.skinTones.Length, Is.GreaterThanOrEqualTo(6));
             Assert.That(catalog.hairColours.Length, Is.GreaterThanOrEqualTo(6));
+        }
+
+        /// <summary>Each body part gets its own material: skin with the stubble mask, hair, sneakers (smoothness in
+        /// their textures' alpha), eyes, lashes; copied from the catalog's template assets.</summary>
+        [Test]
+        public void BodyPartsGetTheirMaterials()
+        {
+            foreach (var template in new[] { catalog.skinMaterial, catalog.glossMapMaterial, catalog.plainMaterial, catalog.emissiveMaterial })
+                Assert.That(template != null && AssetDatabase.Contains(template), "the material templates are assets");
+            foreach (var body in catalog.bodies)
+            {
+                var b = Build(new CharacterLook { body = body.name });
+                Material Mat(string part) => CharacterBuilder.FindRenderer(b.Body, part).sharedMaterial;
+                Assert.That(Mat("Body").GetTexture("_BaseMap"), Is.EqualTo(body.skinTexture), $"{body.name} skin");
+                Assert.That(Mat("Body").IsKeywordEnabled("_DETAIL_MULX2") && Mat("Body").GetTexture("_DetailMask") == body.stubbleTexture,
+                            $"{body.name} stubble");
+                Assert.That(Mat("Hair").GetTexture("_BaseMap"), Is.EqualTo(body.hairTexture), $"{body.name} hair");
+                Assert.That(Mat("Brows"), Is.SameAs(Mat("Hair")), $"{body.name} brows");
+                Assert.That(Mat("Shoes").GetTexture("_BaseMap"), Is.EqualTo(body.shoeTexture), $"{body.name} sneakers");
+                Assert.That(Mat("Eyes").GetTexture("_BaseMap"), Is.EqualTo(body.eyeTexture), $"{body.name} eyes");
+                Assert.That(Mat("Lashes"), Is.Not.SameAs(Mat("Hair")), $"{body.name} lashes");
+                foreach (var part in new[] { "Body", "Hair", "Shoes" })
+                    Assert.That(Mat(part).IsKeywordEnabled("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A"), $"{body.name} {part}: smoothness from alpha");
+            }
+        }
+
+        /// <summary>The skin under the trunks isn't drawn while they're worn (it would poke through as the hips bend).</summary>
+        [Test]
+        public void TrunksHideTheSkinUnderThem()
+        {
+            foreach (var body in catalog.bodies)
+            {
+                Assert.That(body.trunksHidden.Length, Is.GreaterThan(500), $"{body.name}: skin under the trunks");
+                var b = Build(new CharacterLook { body = body.name });
+                int full = CharacterBuilder.FindRenderer(body.prefab, "Body").sharedMesh.GetTriangles(0).Length;
+                int shown = CharacterBuilder.FindRenderer(b.Body, "Body").sharedMesh.GetTriangles(0).Length;
+                Assert.That(shown, Is.LessThan(full), $"{body.name}: the trunks hide skin");
+                Assert.That(CharacterBuilder.FindRenderer(b.Body, "Trunks").gameObject.activeSelf, $"{body.name}: trunks on");
+            }
         }
 
         [Test]
