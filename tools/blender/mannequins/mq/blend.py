@@ -63,7 +63,33 @@ def textured_material(name, img, rough=0.5, tint=None, gloss=None):
     return m
 
 
-def skin_material(name, img, mask, tone, hair, rough=0.5, gloss=None):
+def cutout_material(name, img, tint, rough=0.55, clip=0.5):
+    """Hair cards: image x tint, cut out by the image's alpha (Unity: Lit with Alpha Clipping; with MSAA its edges get
+    alpha-to-coverage, which Eevee's dithered transparency resembles). Both sides drawn."""
+    m = textured_material(name, img, rough=rough, tint=tint)
+    nt = m.node_tree
+    tex = [n for n in nt.nodes if n.type == "TEX_IMAGE"][0]
+    img.alpha_mode = "CHANNEL_PACKED"
+    b = nt.nodes["Principled BSDF"]
+    # A soft threshold around the clip value: alpha-to-coverage feathers the cut edge over a texel or so.
+    ramp = nt.nodes.new("ShaderNodeMapRange")
+    ramp.inputs["From Min"].default_value = clip - 0.15
+    ramp.inputs["From Max"].default_value = clip + 0.15
+    nt.links.new(tex.outputs["Alpha"], ramp.inputs["Value"])
+    nt.links.new(ramp.outputs["Result"], b.inputs["Alpha"])
+    m.use_backface_culling = False
+    if hasattr(m, "surface_render_method"):
+        m.surface_render_method = "DITHERED"
+    return m
+
+
+def set_normals(ob, N):
+    """Custom per-vertex normals (e.g. hair cards shaded with the scalp's normals)."""
+    me = ob.data
+    me.normals_split_custom_set_from_vertices([tuple(n) for n in np.asarray(N, dtype=np.float64)])
+
+
+def skin_material(name, img, mask, tone, hair, rough=0.5, gloss=None, normal=None):
     """Skin as Unity shows it: the tint texture x the skin tone, turning to the hair colour where the stubble mask
     says (Unity: Lit's detail mask and a detail albedo of hair / tone; see CharacterBuilder)."""
     m = textured_material(name, img, rough=rough, tint=tone, gloss=gloss)
@@ -80,6 +106,16 @@ def skin_material(name, img, mask, tone, hair, rough=0.5, gloss=None):
     colour.inputs[6].default_value = (*tone, 1.0)
     colour.inputs[7].default_value = (*hair, 1.0)
     nt.links.new(colour.outputs[2], mix.inputs[7])
+    if normal is not None:
+        # Muscle definition (Unity: the Lit material's Normal Map).
+        normal.colorspace_settings.name = "Non-Color"
+        nm_tex = nt.nodes.new("ShaderNodeTexImage")
+        nm_tex.image = normal
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nm.space = "TANGENT"
+        nm.uv_map = "UVMap"
+        nt.links.new(nm_tex.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])
     return m
 
 
@@ -205,11 +241,17 @@ def bind(mesh_ob, arm_ob, W, bones):
     mesh_ob.parent = arm_ob
 
 
-def setup_studio(samples=32, floor=True, look=None, exposure=0.0):
-    """Lights, floor, world and camera, made once; `shoot` points the camera and renders."""
+def setup_studio(samples=32, floor=True, look=None, exposure=0.0, portrait=False):
+    """Lights, floor, world and camera, made once; `shoot` points the camera and renders.
+    portrait: a smaller key 45 degrees to the side and above, a dim fill and a rim light (about 4:1 key to fill),
+    which shows the face's and body's shape; the default is the earlier flat, even light."""
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
     scene.eevee.taa_render_samples = samples
+    # Soft shadows from area lights are traced; a few more rays and steps keep their edges from speckling.
+    for attr, value in (("shadow_ray_count", 4), ("shadow_step_count", 16), ("shadow_resolution_scale", 1.0)):
+        if hasattr(scene.eevee, attr):
+            setattr(scene.eevee, attr, value)
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.exposure = exposure
     if look:
@@ -222,8 +264,12 @@ def setup_studio(samples=32, floor=True, look=None, exposure=0.0):
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.20, 0.21, 0.23, 1)
     world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.6
-    for name, loc, energy, size in (("Key", (2.5, -3.5, 3.6), 900, 3.0), ("Fill", (-3.0, -2.5, 2.0), 320, 3.0),
-                                    ("Rim", (0.5, 3.5, 3.0), 500, 2.5)):
+    lights = (("Key", (2.5, -3.5, 3.6), 900, 3.0), ("Fill", (-3.0, -2.5, 2.0), 320, 3.0), ("Rim", (0.5, 3.5, 3.0), 500, 2.5))
+    if portrait:
+        lights = (("Key", (2.6, -2.9, 3.3), 1100, 1.4), ("Fill", (-3.4, -2.6, 1.7), 190, 4.0),
+                  ("Rim", (-1.8, 3.2, 3.4), 650, 1.6), ("Kick", (2.8, 2.6, 2.2), 260, 1.2))
+        world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.40
+    for name, loc, energy, size in lights:
         lamp = bpy.data.lights.new(name, "AREA")
         lamp.energy = energy
         lamp.size = size

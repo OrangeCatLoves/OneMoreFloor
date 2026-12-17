@@ -19,7 +19,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from mq import basewear, blend, face, groom, human, mh, pose, sdf, skin, sneaker  # noqa: E402
+from mq import basewear, blend, cards, face, groom, human, mh, pose, relief, sdf, skin, sneaker  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ap = argparse.ArgumentParser()
@@ -34,11 +34,13 @@ ap.add_argument("--feet", action="store_true", help="also close-ups of the sneak
 ap.add_argument("--repaint", default="", help="bodies whose skin to paint again ('all', or names); others reuse "
                                              "skin_<body>.png and stubble_<body>.png from --out if there")
 ap.add_argument("--hairtex", type=int, default=2048)
+ap.add_argument("--portrait", action="store_true", help="preview renders with portrait lighting (key, dim fill, rim)")
 ap.add_argument("--views", default="0,0;-35,0;-90,0;180,0;-140,35", help="hair stage: yaw,pitch;...")
 ap.add_argument("--cell", default="440x540", help="hair stage: each view's size")
 ap.add_argument("--look", default="AgX - Punchy", help="Blender colour look for previews ('' = none)")
 ap.add_argument("--exposure", type=float, default=0.0)
 ap.add_argument("--script", default="", help="exec stage: the Python file to run")
+ap.add_argument("--bald", action="store_true", help="no hair (checking face shapes)")
 ap.add_argument("--keep-gear", dest="keep_gear", action="store_true",
                 help="export: keep the clothes already in MannequinData.json (they were fitted to the old bodies)")
 opt = ap.parse_args(argv)
@@ -50,11 +52,14 @@ SKIN_TONES = [(0.96, 0.84, 0.76), (0.93, 0.78, 0.68), (0.86, 0.68, 0.55), (0.80,
               (0.55, 0.37, 0.25), (0.45, 0.30, 0.20), (0.36, 0.23, 0.15)]
 HAIR_COLOURS = [(0.04, 0.035, 0.03), (0.16, 0.11, 0.08), (0.26, 0.17, 0.11), (0.45, 0.30, 0.17), (0.62, 0.46, 0.28),
                 (0.80, 0.66, 0.42), (0.55, 0.22, 0.10), (0.60, 0.60, 0.62)]
-DEFAULT_LOOK = {"Lean": (1, 2), "Athletic": (3, 0), "Stocky": (5, 1), "Tall": (0, 4), "Compact": (7, 0)}
+DEFAULT_LOOK = {"Lean": (1, 2), "Athletic": (3, 0), "Stocky": (5, 1), "Tall": (0, 4), "Compact": (7, 0),
+                # The new five (owner, 17 Dec 2026): each background's usual skin tone and hair colour.
+                "Lean2": (4, 0), "Athletic2": (3, 0), "Stocky2": (3, 1), "Tall2": (0, 4), "Compact2": (6, 0)}
 SKIN_PREVIEW = {k: SKIN_TONES[v[0]] for k, v in DEFAULT_LOOK.items()}
 HAIR_PREVIEW = {k: HAIR_COLOURS[v[1]] for k, v in DEFAULT_LOOK.items()}
 SKIN_SMOOTHNESS = 0.6            # Unity's Smoothness for skin (x the texture's alpha)
 HAIR_SMOOTHNESS = 0.75           # Unity's Smoothness for hair (x the texture's alpha)
+CARD_SMOOTHNESS = 0.32           # the new designs' hair cards (their alpha is the cut-out, so a plain value)
 SHOE_SMOOTHNESS = 1.0            # Unity's Smoothness for the sneakers (x the texture's alpha)
 EYE_SMOOTHNESS = 0.92
 LASH_COLOUR, LASH_SMOOTHNESS = (0.15, 0.13, 0.12), 0.4
@@ -206,14 +211,39 @@ def build_head_parts(hr, name):
     return parts
 
 
+def scalp_of(hr, Pt):
+    """How much hair colour shows on the scalp (skin points Pt): the hair module's mask for the body's style."""
+    if opt.bald:
+        return np.zeros(len(Pt))
+    if hr.spec.get("v2"):
+        return cards.scalp_mask(hr, hr.spec["hair"], Pt)
+    return groom.stubble_mask(hr.name, hr, Pt)
+
+
+def beard_of(hr):
+    """How much beard shadow the skin gets (0..1): the new designs say; of the originals only Stocky has a beard."""
+    return float(hr.spec.get("beard", 1.0 if hr.name == "Stocky" else 0.0))
+
+
 def skin_for(name, hr, W, bones, body, others=()):
     """The body's skin material: the painted tint texture and stubble mask, cached as PNGs under --out (painted again
     with --repaint)."""
     png = os.path.join(OUT, f"skin_{name}.png")
     mpng = os.path.join(OUT, f"stubble_{name}.png")
+    npng = os.path.join(OUT, f"normal_{name}.png")
+    v2 = bool(hr.spec.get("v2"))
     again = opt.repaint == "all" or name in opt.repaint.split(",")
-    if again or not (os.path.exists(png) and os.path.exists(mpng)):
+    normal_img = None
+    if again or not (os.path.exists(png) and os.path.exists(mpng) and (os.path.exists(npng) or not v2)):
         ao = None
+        shade = None
+        if v2:
+            t = time.time()
+            nmap, H = relief.maps(hr.P, bones, S=opt.tex, strength=hr.spec.get("definition"))
+            shade = relief.cavity(H)
+            blend.save_png(nmap, npng)
+            normal_img = blend.image_from(nmap, f"T_Normal_{name}", colorspace="Non-Color")
+            log(f"{name}: muscle definition in {time.time() - t:.1f} s")
         if opt.ao:
             # Baked with the legs apart: heavy thighs touch in the rest pose, which would leave a dark ring on each
             # inner thigh that shows as soon as the legs move.
@@ -222,9 +252,12 @@ def skin_for(name, hr, W, bones, body, others=()):
                                      corner_uv=fuv)
             ao = np.clip(upsample(blur(bake_ao(spread, opt.ao, others=others), 2), opt.tex), 0, 1) ** 0.7
             bpy.data.objects.remove(spread)
+        if shade is not None:
+            ao = shade if ao is None else ao * shade
         t = time.time()
-        img, mask = skin.paint(hr, hr.P, W, bones, S=opt.tex, ao=ao, beard=1.0 if name == "Stocky" else 0.0,
-                               stubble=lambda Pt: groom.stubble_mask(name, hr, Pt))
+        img, mask = skin.paint(hr, hr.P, W, bones, S=opt.tex, ao=ao, beard=beard_of(hr),
+                               stubble=lambda Pt: scalp_of(hr, Pt),
+                               v2=bool(hr.spec.get("v2")))
         log(f"{name}: skin painted in {time.time() - t:.1f} s")
         blend.save_png(img, png)
         blend.save_png(mask, mpng)
@@ -233,14 +266,20 @@ def skin_for(name, hr, W, bones, body, others=()):
     else:
         skin_img = bpy.data.images.load(png)
         mask_img = bpy.data.images.load(mpng)
+        if v2:
+            normal_img = bpy.data.images.load(npng)
     return blend.skin_material(f"Skin_{name}", skin_img, mask_img, linear(SKIN_PREVIEW[name]),
-                               linear(HAIR_PREVIEW[name]), gloss=SKIN_SMOOTHNESS)
+                               linear(HAIR_PREVIEW[name]), gloss=SKIN_SMOOTHNESS, normal=normal_img)
 
 
 def head_objects(hr, name, faces):
     """Eyes, lashes, brows, hair (and the beard) for a body at rest, as Blender objects by name."""
-    hair_objs, hair_mat, tex = build_hair_parts(hr, name, faces)
-    blend.save_png(tex, os.path.join(OUT, f"hair_{name}.png"))
+    if opt.bald:
+        hair_objs = {}
+        hair_mat = blend.material(f"Brow_{name}", linear(HAIR_PREVIEW[name]), rough=0.6)
+    else:
+        hair_objs, hair_mat, tex = build_hair_parts(hr, name, faces)
+        blend.save_png(tex, os.path.join(OUT, f"hair_{name}.png"))
     objs = dict(hair_objs)
     eye_img = blend.image_from(face.eye_texture(hr.spec["iris"], face.eye_frames(hr)["l"].radius * face.EYE_FIT),
                                f"T_Eye_{name}")
@@ -342,7 +381,8 @@ def stage_faces():
     stance (front, three-quarter, back). With --detail, close-ups of mouth, eye, hand and ear."""
     names = [n for n in opt.bodies.split(",") if n]
     blend.clear_scene()
-    cam = blend.setup_studio(samples=opt.samples, look=opt.look or None, exposure=opt.exposure)
+    cam = blend.setup_studio(samples=opt.samples, look=opt.look or None, exposure=opt.exposure,
+                              portrait=opt.portrait)
     faces, cuv = body_faces()
     cells_face, cells_body = [], []
     groups = []
@@ -421,6 +461,18 @@ GROOM = {}          # each body's hair and beard (for the beard's weights)
 def build_hair_parts(hr, name, faces):
     """Hair (and the beard) with the body's hair texture: (objects by name, the texture)."""
     t = time.time()
+    if hr.spec.get("v2"):
+        style = hr.spec["hair"]
+        strs, _ = cards.strands(hr, style)
+        V, F, UV, N, _ = cards.cards(strs, style)
+        tex = cards.texture(S=opt.hairtex)
+        img = blend.image_from(tex, f"T_Hair_{name}")
+        mat = blend.cutout_material(f"Hair_{name}", img, tint=linear(HAIR_PREVIEW[name]), rough=1 - CARD_SMOOTHNESS)
+        ob = blend.make_mesh(f"Hair_{name}", V, F, [mat], uv=UV)
+        blend.set_normals(ob, N)
+        GROOM[name] = SimpleNamespace(hair=SimpleNamespace(verts=V, faces=F, uv=UV, normals=N), beard=None)
+        log(f"{name}: hair cards {len(strs)}, {len(F)} quads, in {time.time() - t:.1f} s")
+        return {"Hair": ob}, mat, tex
     hair = groom.build_hair(hr, name)
     beard = groom.build_beard(hr, faces) if name == "Stocky" else None
     tex = groom.hair_texture(hair, beard, S=opt.hairtex)
@@ -440,7 +492,8 @@ def stage_hair():
     """Heads with hair, brows, lashes and eyes, from the --views angles (quick checks while tuning hair)."""
     names = [n for n in opt.bodies.split(",") if n]
     blend.clear_scene()
-    cam = blend.setup_studio(samples=opt.samples, look=opt.look or None, exposure=opt.exposure)
+    cam = blend.setup_studio(samples=opt.samples, look=opt.look or None, exposure=opt.exposure,
+                              portrait=opt.portrait)
     faces, cuv = body_faces()
     cells = []
     cw, ch = (int(v) for v in opt.cell.split("x"))

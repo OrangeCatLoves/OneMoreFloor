@@ -297,6 +297,12 @@ BROWS = {
     "Stocky": dict(inner=(-0.92, 0.92), peak=(0.45, 1.18), tail=(1.50, 0.98), at=0.62, thick=(0.66, 0.54, 0.19)),
     "Tall": dict(inner=(-0.95, 0.96), peak=(0.55, 1.26), tail=(1.58, 1.02), at=0.66, thick=(0.54, 0.44, 0.15)),
     "Compact": dict(inner=(-0.92, 0.96), peak=(0.48, 1.26), tail=(1.48, 1.02), at=0.62, thick=(0.56, 0.46, 0.15)),
+    # The new five: groomed, fairly straight, low-set men's brows (a gentle arch two-thirds out), fuller at the head.
+    "Lean2": dict(inner=(-0.95, 0.92), peak=(0.55, 1.14), tail=(1.55, 0.96), at=0.66, thick=(0.62, 0.50, 0.16)),
+    "Athletic2": dict(inner=(-0.95, 0.90), peak=(0.55, 1.10), tail=(1.55, 0.94), at=0.66, thick=(0.50, 0.40, 0.13)),
+    "Stocky2": dict(inner=(-0.92, 0.88), peak=(0.50, 1.08), tail=(1.50, 0.94), at=0.64, thick=(0.70, 0.56, 0.18)),
+    "Tall2": dict(inner=(-0.95, 0.92), peak=(0.55, 1.12), tail=(1.58, 0.98), at=0.66, thick=(0.58, 0.46, 0.15)),
+    "Compact2": dict(inner=(-0.92, 0.92), peak=(0.50, 1.12), tail=(1.48, 0.98), at=0.64, thick=(0.62, 0.50, 0.16)),
 }
 
 

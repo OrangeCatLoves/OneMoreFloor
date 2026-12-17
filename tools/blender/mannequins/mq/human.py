@@ -148,7 +148,11 @@ def _to_height(P, height):
 
 def build(name):
     """A body: every base-mesh vertex (body and helpers) in its final rest shape (MakeHuman's A-pose), plus its joints.
-    Returns a namespace with P (n x 3), name, spec and helpers to read joints."""
+    Returns a namespace with P (n x 3), name, spec and helpers to read joints. The new designs (owner, 17 Dec 2026)
+    are built by mq.designs."""
+    if name not in SPECS:
+        from mq import designs
+        return designs.build(name)
     spec = SPECS[name]
     b = mh.base()
     V, missing = mh.apply(b.V, _stack(spec))

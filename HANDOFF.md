@@ -25,6 +25,33 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 
 ## Log (newest first)
 
+### 2026-12-18 — Claude Code — new mannequin designs: Athletic2 at checkpoint 1 (WIP)
+- Did:
+  - Owner's 17 Dec review: keep the five ("Original" set, git tag `mannequins-original-5`). Add five new designs with faces and physiques fitted to measured references (plan in `docs/PROJECT_CONTEXT.md` section 7, "The new designs"). 4x MSAA is on for the PC quality level (commit 595dd95).
+  - Fitting: `mq/anthro.py` holds the references and measures them on the mesh. Face and head use NIOSH and ANSUR II; body circumferences use ANSUR II percentiles; also eyelids, and the profile (E-line, chin-neck angle). `mq/designs.py` holds the five designs and the bounded least-squares fit of MakeHuman sliders; results go to `fits.json`.
+  - Athletic2 built fully in Blender:
+    - fitted face, body, eyelids and profile;
+    - closed mouth;
+    - hair cards (`mq/cards.py`, two-block);
+    - a muscle-definition normal map (`mq/relief.py`);
+    - v2 skin painting (`mq/skin.py`);
+    - `--portrait` lighting for previews (`--bald` is also new).
+  - Showed the owner a private review page, "Athletic redesign checkpoint" (renders, before and after, measurement chart).
+- Files: `tools/blender/mannequins/` (build_humans.py, fits.json, mq/anthro.py, cards.py, designs.py, relief.py, blend.py, face.py, human.py, skin.py); `docs/PROJECT_CONTEXT.md`.
+- Other agent needs to know:
+  - Nothing in `Assets/` changed.
+  - The originals build exactly as before: the new code paths run only for specs with `v2`.
+  - Design names: `Lean2`, `Athletic2`, `Stocky2`, `Tall2`, `Compact2`.
+- Owner to check: the review page. Give the OK for Athletic2, or ask for changes.
+- Next (after his OK):
+  - Fit and build Lean2, Stocky2, Tall2 and Compact2 with their hairstyles (`cards.STYLES`: quiff, crew, side-part, twists). Stocky2's beard geometry is still keyed to "Stocky" in `groom`/`build_hair_parts`.
+  - Then Unity:
+    - export `SK_Mannequin_*2` with the normal maps (export still sorts by `human.ORDER`);
+    - a catalog "Set" field and a switcher "Set: Original / New" row (string tables);
+    - switcher lighting to match the previews;
+    - the fit checker's stretch test on the new bodies.
+  - Then the gear refit for all ten bodies.
+
 ### 2026-12-17 — Claude Code — opened the new mannequins on the home PC for the owner's review (WIP)
 - Did:
   - Synced to the home PC. Its 11 Dec copies of the old characters, catalog and code differed from the laptop, so I replaced them with `sync.sh --discard-pc-changes`. First I pulled back three newer Trivia round-06 screenshots.

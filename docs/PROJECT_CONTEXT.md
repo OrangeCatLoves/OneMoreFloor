@@ -336,6 +336,20 @@ How it works now (Claude Code, 11 Dec 2026; awaiting the owner's review):
 - **Openings:** near an item's open edge (neckline, hem, cuff; 2 rings of vertices) layers may overlap, as a scarf passes under a collar, so the layer check skips those vertices. The tests fail on any clip or layer problem touching more than `maxContactVertices` (10) vertices.
 - **Web review page:** after `--stage review`, run `python tools/blender/mannequins/review/pack.py Temp/mannequins/review Temp/mannequins/review-pack`. It packs each model into one binary glTF with its textures, stored as base64 text, because the private page host only serves text and image types. Then publish `Temp/mannequins/review-pack/`.
 
+The new designs (owner, 17 Dec 2026). After reviewing the five in the switcher, he found the faces unattractive and too alike and the outlines jagged. He asked to keep the five ("Original" set, git tag `mannequins-original-5`) and add five new designs with better faces and physiques, faces taken from trusted references. His choices: idealised realistic faces, variety in physique, a different background each, new modern haircuts. The plan he approved:
+
+| Design | Height | Background | Physique | Hair |
+|---|---|---|---|---|
+| Lean2 | 1.81 m | South Asian | slim runner | textured quiff, light stubble |
+| Athletic2 | 1.82 m | East Asian | fitness model | two-block cut with soft fringe, clean-shaven |
+| Stocky2 | 1.745 m | Latino | powerlifter | crew cut with fade, short boxed beard |
+| Tall2 | 1.95 m | Northern European | basketball build | side-part undercut, stubble |
+| Compact2 | 1.68 m | Black | boxer | short twists, taper fade |
+
+- Unity: 4x MSAA on the PC quality level (`Assets/Settings/PC_RPAsset.asset`), which smooths the jagged outlines. The switcher will get a "Set: Original / New" row.
+- Method (Claude Code): each design's MakeHuman sliders are fitted by least squares to measured references. Faces and heads use NIOSH (Zhuang et al. 2010) and ANSUR II (Gordon et al. 2014) by group, height and weight, pushed at most 0.5 SD toward a stronger jaw (Langlois & Roggman 1990; Rhodes 2006). The profile uses aesthetic norms: forehead-nose and nose-lip angles, Ricketts' E-line and Ellenbogen & Karlin's chin-neck angle. Eyelids use clinical norms; body circumferences use ANSUR II percentiles. Code: `mq/anthro.py` (references, measuring), `mq/designs.py` (designs, fit; saved to `fits.json`). Hair is cards (`mq/cards.py`), and muscle definition is a normal map placed from each body's landmarks (`mq/relief.py`). The mouth is closed, with lids resting on the iris.
+- Order: Athletic2 first (checkpoint 1: renders and a measurement table, then the owner's OK), then the other four, then Unity, then the gear refit for all ten bodies.
+
 Checklist for the new characters:
 - [ ] **Rig:** a human-like skeleton that Unity's Humanoid type can map (hips, spine, head, arms, legs). Best: all characters share one skeleton, so every animation works on every character.
 - [ ] **Animations:** teammates and the third-person view show the character all the time, so it needs a full set — idle, walk, run, jump (take-off, in air, land), fall, climb, hit, knocked down, respawn, interact, aim and shoot, celebrate. Start with the animations from Unity's free character package (build step 2d); add a Humanoid pack with shooting animations for Monster Arena. Any Humanoid animation plays on any Humanoid rig.
@@ -725,6 +739,7 @@ Concept images stay out of `Assets/`, where Unity would import every one. Name t
   - **Host and audience: no Mixamo.** He thinks animation through Mixamo isn't ideal here: it is easier to model each character with its own pre-defined movement. This comes later.
   - **Player characters come first.** Claude Code models a young man and a young woman in the style of the players in the Trivia concept images (`art-source/concept/floors/trivia/`): the same vibe and look, down to the details. Then come different clothes, hair styles, skin colours and shoes, and a way for each player to choose their gender, hair, skin colour and clothes. This replaces the earlier plan to use the owner's existing Blender characters (section 7). Claude Code builds this art too (see AGENTS.md).
 
+- 17 Dec 2026 — Owner, after reviewing the five mannequins in the switcher: the general structure is good, but the faces are unattractive and look alike, and the body edges are jagged. Keep the five as they are and add five new designs with better faces and physiques, faces taken from trusted references (idealised realistic; varied physiques; a different background each; modern haircuts). Plan and method in section 7 (Characters, "The new designs").
 ---
 
 ## 13. Open questions

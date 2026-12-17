@@ -123,13 +123,16 @@ def target_mask(name, lo=0.15, hi=0.5):
     return geo.sstep(m, lo, hi)
 
 
-def paint(h, P, W, bones, S=2048, ao=None, beard=0.0, seed=3, stubble=None):
+def paint(h, P, W, bones, S=2048, ao=None, beard=0.0, seed=3, stubble=None, v2=False):
     """The skin tint texture (S x S RGBA, row 0 = top) for body h with rest positions P (all vertices), weights W.
     ao: an optional S x S ambient-occlusion bake (1 = open) multiplied in. beard: 0..1, how strong the beard shadow
     is (the stocky design's beard is geometry; this is the shadow under and around it). stubble: a function giving how
     much hair colour shows on the scalp (0..1) at texel positions (under the hair, faded sides, the hairline).
     Returns the tint texture and the stubble mask (S x S RGBA, all channels the mask): where the skin takes on the
-    hair colour (scalp, beard shadow, under the brows). Unity uses it as the Lit shader's detail mask."""
+    hair colour (scalp, beard shadow, under the brows). Unity uses it as the Lit shader's detail mask.
+    v2 (the new designs, 18 Dec 2026): a thin line where the closed lips meet instead of a dark slit, softer lip
+    edges, the ears' tint on the ears only, the face's colour zones (a warmer, yellower forehead, a ruddier middle,
+    a cooler jaw) and a fine pore grain."""
     b = mh.base()
     body_faces = [(f, t) for f, t, g in zip(b.faces, b.face_uv, b.face_group) if g == "body"]
     tri_v, tri_f, ids, bary = raster(S, [f for f, _ in body_faces], [t for _, t in body_faces], b.VT)
@@ -164,11 +167,16 @@ def paint(h, P, W, bones, S=2048, ao=None, beard=0.0, seed=3, stubble=None):
     # Per-vertex regions from MakeHuman's targets (they mark exactly the parts they reshape).
     cheeks_v = np.maximum(target_mask("cheek/l-cheek-volume-incr", 0.05, 0.6), target_mask("cheek/r-cheek-volume-incr", 0.05, 0.6))
     nose_v = target_mask("nose/nose-point-width-incr", 0.05, 0.6)
-    ears_v = np.maximum(target_mask("ears/l-ear-scale-incr", 0.02, 0.4), target_mask("ears/r-ear-scale-incr", 0.02, 0.4))
+    if v2:
+        # The outer ears only (the ear-scale target also moves the temple and neck around the ear).
+        ears_v = target_mask([f"ears/{s_}-ear-{p_}" for s_ in "lr" for p_ in ("wing-incr", "flap-incr", "lobe-incr")],
+                             0.02, 0.3)
+    else:
+        ears_v = np.maximum(target_mask("ears/l-ear-scale-incr", 0.02, 0.4), target_mask("ears/r-ear-scale-incr", 0.02, 0.4))
     lids_v = np.maximum(target_mask("eyes/l-eye-height2-incr", 0.05, 0.6), target_mask("eyes/r-eye-height2-incr", 0.05, 0.6))
     # Head-local coordinates (metres from between the eyes; x out to the character's left, y back, z up).
     L = Pt - mid
-    lip, slit_v, inside_v = lip_masks(P, mid, L)
+    lip, slit_v, inside_v = lip_masks(P, mid, L, v2=v2)
     inside = np.clip(interp(inside_v), 0, 1)
     slit = np.clip(interp(slit_v), 0, 1)
     # The mouth's inside and the sockets behind the eyes have their own UV islands: find them by where they sit.
@@ -182,10 +190,15 @@ def paint(h, P, W, bones, S=2048, ao=None, beard=0.0, seed=3, stubble=None):
         elif sel.sum() < 0.05 * len(Pt) and 0.02 < abs(c[0]) < 0.045 and abs(c[2]) < 0.02:
             sockets[sel] = 1.0
     inside = np.maximum(inside, cavity)
-    tint(lip, (0.86, 0.66, 0.66))
-    tint(slit, (0.50, 0.33, 0.32))
-    tint(inside, (0.42, 0.26, 0.25))
-    glossy(lip, 0.78)
+    if v2:
+        tint(lip, (0.90, 0.72, 0.70))
+        tint(slit, (0.62, 0.44, 0.43))
+        tint(inside, (0.48, 0.30, 0.29))
+    else:
+        tint(lip, (0.86, 0.66, 0.66))
+        tint(slit, (0.50, 0.33, 0.32))
+        tint(inside, (0.42, 0.26, 0.25))
+    glossy(lip, 0.66 if v2 else 0.78)
     glossy(np.maximum(slit, inside), 0.0)
     tint(geo.sstep(interp(cheeks_v), 0.2, 1.0), (1.0, 0.90, 0.88), 0.55)
     tint(geo.sstep(interp(nose_v), 0.2, 1.0), (1.0, 0.91, 0.89), 0.5)
@@ -224,6 +237,20 @@ def paint(h, P, W, bones, S=2048, ao=None, beard=0.0, seed=3, stubble=None):
     if stubble is not None:
         hairy = np.maximum(hairy, stubble(Pt))
     glossy(hairy, 0.30)
+    if v2:
+        # The face's colour zones: the forehead a little yellower, the middle third (cheeks, nose, ears) ruddier,
+        # the jaw and upper lip cooler where a shaved beard sits under the skin.
+        face_front = geo.sstep(-(L[:, 1]), -0.07, -0.03) * (1 - geo.sstep(np.abs(L[:, 0]), 0.07, 0.09))
+        upper = geo.sstep(L[:, 2], 0.02, 0.05) * (1 - geo.sstep(L[:, 2], 0.10, 0.13))
+        middle = geo.sstep(L[:, 2], -0.06, -0.035) * (1 - geo.sstep(L[:, 2], 0.0, 0.02))
+        tint(upper * face_front, (1.0, 0.985, 0.94), 0.8)
+        tint(middle * face_front * (1 - lip), (1.0, 0.95, 0.93), 0.8)
+        tint(region, (0.97, 0.975, 1.0), 0.9)
+        # Pores: a fine grain on the face, a little stronger on the nose and cheeks.
+        g = value_noise(Pt, 0.0016, seed + 7)
+        near_face = geo.sstep(-(L[:, 1]), -0.06, -0.02) * geo.sstep(L[:, 2], -0.13, -0.10)
+        pores = near_face * (0.012 + 0.012 * geo.sstep(interp(nose_v) + interp(cheeks_v), 0.2, 0.8))
+        col *= (1 - pores * np.clip(g, 0, None))[:, None]
     # Body: nipples, knuckles, elbows, knees warmer; palms and soles lighter.
     by = {bn.name: j for j, bn in enumerate(bones)}
 
@@ -269,7 +296,7 @@ def paint(h, P, W, bones, S=2048, ao=None, beard=0.0, seed=3, stubble=None):
     return img, mask
 
 
-def lip_curves(P, mid):
+def lip_curves(P, mid, smooth=False):
     """The lips seen from the front, from MakeHuman's lip targets (they move exactly the lips): per x (metres from the
     midline), the upper lip's top edge, the line where the lips meet and the lower lip's bottom edge (z, relative to
     `mid`), and the mouth's half width. Also the lips' front (y)."""
@@ -289,6 +316,16 @@ def lip_curves(P, mid):
         near = band & (B[:, 1] < B[lips_here, 1].min() + 0.005)       # the front of the lips at this x
         up = near & (lu > 0.5)
         lo = near & (ll > 0.5)
+        if smooth:
+            # Closed lips (the new designs): the lower lip sits a few mm behind the upper, so take each lip's own front.
+            for which, m in (("up", lu), ("lo", ll)):
+                own = band & (m > 0.5)
+                if own.sum() >= 2:
+                    sel = own & (B[:, 1] < B[own, 1].min() + 0.005)
+                    if which == "up":
+                        up = sel
+                    else:
+                        lo = sel
         if up.sum() < 2 or lo.sum() < 2:
             top.append(np.nan); line.append(np.nan); bot.append(np.nan)
             continue
@@ -311,6 +348,14 @@ def lip_curves(P, mid):
     fit = ok & (xs < half * 0.85) if (ok & (xs < half * 0.85)).sum() >= 3 else ok
     c = np.polyfit(xs[fit], bot[fit], 2)
     bot[:] = np.polyval(c, xs)
+    if smooth:
+        # The upper lip's edge (the cupid's bow) and the meeting line as smooth even curves in x: the measured
+        # edges step with the mesh's vertices, and the lips are only ~50 texels across in MakeHuman's UV layout.
+        for a in (top, line):
+            k = ok & (xs < half * 0.95)
+            A = np.stack([xs[k] ** 0, xs[k] ** 2, xs[k] ** 4, xs[k] ** 6], 1) / np.array([1, 1e-4, 1e-8, 1e-12])
+            sol, *_ = np.linalg.lstsq(A, a[k], rcond=None)
+            a[:] = (np.stack([xs ** 0, xs ** 2, xs ** 4, xs ** 6], 1) / np.array([1, 1e-4, 1e-8, 1e-12])) @ sol
     fr = []
     for x in xs:
         band = (np.abs(np.abs(B[:, 0]) - x) < 0.0016) & is_lip
@@ -321,10 +366,10 @@ def lip_curves(P, mid):
     return xs, top, line, bot, half, fr
 
 
-def lip_masks(P, mid, Q):
+def lip_masks(P, mid, Q, v2=False):
     """The lips at points Q (texels, relative to `mid`): crisp-edged, tapering into the corners. And per body vertex
     (blended across triangles when painted): the dark line where the lips meet and the inside of the mouth."""
-    xs, top, line, bot, half, front = lip_curves(P, mid)
+    xs, top, line, bot, half, front = lip_curves(P, mid, smooth=v2)
 
     def curves(X):
         ax = np.abs(X[:, 0])
@@ -332,7 +377,7 @@ def lip_masks(P, mid, Q):
         taper = geo.sstep(ax, half * 0.55, half * 1.0) ** 1.3
         return ax, zt + (zl - zt) * taper, zl, zb + (zl - zb) * taper, X[:, 1] - np.interp(ax, xs, front)
     ax, zt, zl, zb, behind = curves(Q)
-    soft = 0.0005
+    soft = 0.0012 if v2 else 0.0005
     lip = geo.sstep(Q[:, 2], zb - soft, zb + soft) * (1 - geo.sstep(Q[:, 2], zt - soft, zt + soft))
     lip *= (1 - geo.sstep(ax, half * 0.96, half * 1.06)) * (1 - geo.sstep(behind, 0.008, 0.012))
     L = P[:mh.NB] - mid
@@ -340,7 +385,11 @@ def lip_masks(P, mid, Q):
     across = 1 - geo.sstep(ax, half * 0.96, half * 1.06)
     d = np.abs(L[:, 2] - zl)
     # Between the lips: the edges curl in and the inner lips are visible through a ~1 mm gap; all of it dark.
-    slit = (1 - geo.sstep(d, 0.0012, 0.0024)) * geo.sstep(behind, 0.0015, 0.004) * across * (behind < 0.030)
+    if v2:
+        # Closed lips: a thin, soft line where they meet.
+        slit = (1 - geo.sstep(d, 0.0003, 0.0009)) * geo.sstep(behind, 0.0005, 0.002) * across * (behind < 0.030)
+    else:
+        slit = (1 - geo.sstep(d, 0.0012, 0.0024)) * geo.sstep(behind, 0.0015, 0.004) * across * (behind < 0.030)
     inside = geo.sstep(behind, 0.004, 0.008) * (1 - geo.sstep(d, 0.004, 0.008)) * \
         (1 - geo.sstep(ax, half * 0.85, half * 1.0)) * (behind < 0.045)
     return lip, slit, inside
