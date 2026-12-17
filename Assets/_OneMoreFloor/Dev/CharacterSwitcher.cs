@@ -164,8 +164,8 @@ namespace OneMoreFloor.Dev
             foreach (GearSlot slot in Enum.GetValues(typeof(GearSlot)))
             {
                 var options = catalog.items.Where(i => i.slot == slot).Select(i => i.name).ToList();
-                // Mostly dressed: an empty slot one time in four.
-                look.Set(slot, random.Next(4) == 0 ? "" : options[random.Next(options.Count)]);
+                // Mostly dressed: an empty slot one time in four (and always, while the catalog has no items for it).
+                look.Set(slot, options.Count == 0 || random.Next(4) == 0 ? "" : options[random.Next(options.Count)]);
             }
             Rebuild();
         }

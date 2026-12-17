@@ -25,6 +25,16 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 
 ## Log (newest first)
 
+### 2026-12-17 — Claude Code — opened the new mannequins on the home PC for the owner's review (WIP)
+- Did:
+  - Synced to the home PC. Its 11 Dec copies of the old characters, catalog and code differed from the laptop, so I replaced them with `sync.sh --discard-pc-changes`. First I pulled back three newer Trivia round-06 screenshots.
+  - Opened Unity there and started the character switcher scene in Play mode. No console errors.
+  - Fixed `ProjectSettings/TagManager.asset`: its empty layer entries need a trailing space (`  - `), and Unity no longer reports a parse error.
+  - Fixed the switcher's Random look, which crashed when a slot has no items. The clothes aren't refitted yet, so those slots are empty.
+- Files: `ProjectSettings/TagManager.asset`, `Assets/_OneMoreFloor/Dev/CharacterSwitcher.cs`.
+- Owner to check: the five bodies in the switcher. Pick bodies, skin tones, hair colours, pets and animations, and use the lineup. Give his OK or changes for checkpoint 1.
+- Next: the gear refit (`mq/wear.py`); see the 12 Dec entry.
+
 ### 2026-12-12 — Claude Code — mannequins rebuilt on MakeHuman (WIP; gear not yet refitted)
 - Did: the owner rejected the old faces and bodies. He chose a MakeHuman (CC0) base, lightly stylised. Rebuilt the five bodies with this pipeline: `tools/blender/mannequins/build_humans.py` with the new `mq/` modules: human, mh, face, groom, basewear, sneaker, skin, pose.
   - Bodies: MakeHuman faces, painted skin, eyes and lashes, five hairstyles and Stocky's beard, modelled sneakers and trunks.
