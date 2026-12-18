@@ -25,6 +25,28 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 
 ## Log (newest first)
 
+### 2026-12-18 — Claude Code — new characters: outfit style test (WIP)
+- Did:
+  - Owner (18 Dec): realistic characters would look out of place in a fun, goofy game. The new characters are goofy and fully covered by an outfit, so only the outside needs modelling. The realistic redesign is paused (Athletic2 stays in the code; the other four weren't built).
+  - Built a style test of three outfits on all five bodies, in the five team colours:
+    - stunt suit: full-face helmet, pads, moto gloves, buckled boots;
+    - puffer snowsuit: quilted jacket, snow trousers over snow boots, beanie, goggles, knit balaclava, mittens;
+    - mascot costume: foam head, cartoon gloves, foam feet.
+  - `mq/suits.py`: the suit is a garment over a smoothed stand-in body. It uses even-rate smoothing, because the plain kind left bumps where the body mesh is dense (nipples, navel). Puffer quilting: the geometry's row shape is blurred to the mesh's spacing and the sharp stitch is in the normal map. A sharp geometric crease snapped to MakeHuman's edge loops, which circle the pecs, so the stitch line drew pecs. After the clearance pass, the chest is also filled out to its convex outline (front and back). It never covers the head. Headgear, gloves and boots are distance-field parts with painted base, metallic-smoothness and normal maps. The undersuit has no head, hands or feet, so nothing pokes through the gear.
+  - `build_humans.py --stage suits` (`--lineup` for all bodies, `--detail` for hands and feet). It saves the posed outfits (textures packed) to `suit_<style>.blend`. `render_in_set.py` renders them on the Trivia stage (podiums, close-up, third-person, lineup) without saving `Trivia_Round01.blend`.
+  - Showed the owner a private review page, "Outfit style test": views, close-ups, five-body lineups, stage shots, ratings and my pick (puffer).
+- Files: `tools/blender/mannequins/` (build_humans.py, render_in_set.py, mq/suits.py); `docs/PROJECT_CONTEXT.md`.
+- Other agent needs to know: nothing in `Assets/` changed. The new characters are still Claude Code's (owner, 10 Dec).
+- Owner to check: the review page. Pick an outfit, or a mix.
+- Next (after his pick):
+  - Build the chosen outfit at full quality on all five bodies.
+  - Export to Unity with team colours and add it to the switcher; log the exported assets in `art-source/ASSET_LOG.csv`.
+  - Propose how the gear list (hats, scarves, shirts, pants, pets) adapts to the outfit, for his OK.
+  - Check it in Play mode in both views.
+  - Commands:
+    - `blender --background --factory-startup --python tools/blender/mannequins/build_humans.py -- --stage suits --styles stunt,puffer,mascot --bodies Lean,Athletic,Stocky,Tall,Compact --lineup --detail --portrait --exposure -0.25 --out <dir>`
+    - then `blender --background art-source/trivia/Trivia_Round01.blend --python tools/blender/mannequins/render_in_set.py -- --suits <dir> --out <dir>`
+
 ### 2026-12-18 — Claude Code — new mannequin designs: Athletic2 at checkpoint 1 (WIP)
 - Did:
   - Owner's 17 Dec review: keep the five ("Original" set, git tag `mannequins-original-5`). Add five new designs with faces and physiques fitted to measured references (plan in `docs/PROJECT_CONTEXT.md` section 7, "The new designs"). 4x MSAA is on for the PC quality level (commit 595dd95).

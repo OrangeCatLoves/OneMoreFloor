@@ -19,7 +19,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from mq import basewear, blend, cards, face, groom, human, mh, pose, relief, sdf, skin, sneaker  # noqa: E402
+from mq import basewear, blend, cards, face, geo, groom, human, mh, pose, relief, sdf, skin, sneaker, suits, wear  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ap = argparse.ArgumentParser()
@@ -41,6 +41,10 @@ ap.add_argument("--look", default="AgX - Punchy", help="Blender colour look for 
 ap.add_argument("--exposure", type=float, default=0.0)
 ap.add_argument("--script", default="", help="exec stage: the Python file to run")
 ap.add_argument("--bald", action="store_true", help="no hair (checking face shapes)")
+ap.add_argument("--styles", default="stunt,puffer,mascot", help="suits stage: the outfits to build")
+ap.add_argument("--suit-tex", dest="suit_tex", type=int, default=2048, help="suits stage: the suit's texture size")
+ap.add_argument("--part-tex", dest="part_tex", type=int, default=1024, help="suits stage: other parts' texture size")
+ap.add_argument("--lineup", action="store_true", help="suits stage: also every body side by side, in team colours")
 ap.add_argument("--keep-gear", dest="keep_gear", action="store_true",
                 help="export: keep the clothes already in MannequinData.json (they were fitted to the old bodies)")
 opt = ap.parse_args(argv)
@@ -645,5 +649,322 @@ def stage_exec():
     exec(compile(open(opt.script, encoding="utf8").read(), opt.script, "exec"), globals())
 
 
-{"faces": stage_faces, "hair": stage_hair, "export": stage_export, "exec": stage_exec}[opt.stage]()
+
+# ------------------------------------------------------------------ suits (the owner's style test, 18 Dec 2026)
+
+def painted_material(name, base, mg, nrm=None):
+    """Unity's Lit inputs: Base Map (sRGB), Metallic Map (R = metallic, A = smoothness), Normal Map."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    tb = nt.nodes.new("ShaderNodeTexImage")
+    tb.image = base
+    nt.links.new(tb.outputs["Color"], b.inputs["Base Color"])
+    mg.colorspace_settings.name = "Non-Color"
+    mg.alpha_mode = "CHANNEL_PACKED"
+    tm = nt.nodes.new("ShaderNodeTexImage")
+    tm.image = mg
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(tm.outputs["Color"], sep.inputs["Color"])
+    nt.links.new(sep.outputs[0], b.inputs["Metallic"])
+    inv = nt.nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    nt.links.new(tm.outputs["Alpha"], inv.inputs[1])
+    nt.links.new(inv.outputs[0], b.inputs["Roughness"])
+    if nrm is not None:
+        nrm.colorspace_settings.name = "Non-Color"
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image = nrm
+        nm = nt.nodes.new("ShaderNodeNormalMap")
+        nm.space = "TANGENT"
+        nm.uv_map = "UVMap"
+        nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def paint_object(ob, S, paint, height=None, rest=None, face_part=None, save=None):
+    """UV-unwrap a mesh and paint its textures from rest positions (rest: per vertex, default its own):
+    paint(X, N, part) -> colour (sRGB), smoothness, metallic, height (unused; `height(X)` makes the normal map).
+    Returns the material (and writes PNGs as save_*.png if save)."""
+    t = time.time()
+    VT, loops = blend.smart_uv(ob)
+    me = ob.data
+    faces = [tuple(p.vertices) for p in me.polygons]
+    Vr = blend.coords(ob)
+    X0 = Vr if rest is None else np.asarray(rest)
+    T, _ = geo.triangles(faces)
+    VN = geo.vertex_normals(Vr, T)
+    tri_v, tri_f, ids, bary = skin.raster(S, faces, loops, VT)
+    tri_t = np.array([(lp[0], lp[k], lp[k + 1]) for lp in loops for k in range(1, len(lp) - 1)])
+    cov = ids >= 0
+    tri = ids[cov]
+    bc = bary[cov].astype(np.float64)
+    cor = tri_v[tri]
+    X = (X0[cor] * bc[..., None]).sum(1)
+    N = sdf.unit((VN[cor] * bc[..., None]).sum(1))
+    fp = None if face_part is None else np.asarray(face_part)[tri_f[tri]]
+    col, sm, metal, _ = paint(X, N, fp)
+    base = np.zeros((S, S, 4))
+    base[..., 3] = 1.0
+    base[cov, :3] = col
+    mg = np.zeros((S, S, 4))
+    mg[cov, 0] = metal
+    mg[cov, 3] = sm
+    base = skin.dilate(base, cov, steps=8)
+    mg = skin.dilate(mg, cov, steps=8)
+    nrm = None
+    if height is not None:
+        # Tangent frames per triangle (dX/du, dX/dv), the height's slope along them, as a tangent-space normal.
+        Xa = X0[tri_v]
+        Wa = VT[tri_t]
+        e1, e2 = Xa[:, 1] - Xa[:, 0], Xa[:, 2] - Xa[:, 0]
+        d1, d2 = Wa[:, 1] - Wa[:, 0], Wa[:, 2] - Wa[:, 0]
+        det = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]
+        det = np.where(np.abs(det) < 1e-14, 1e-14, det)
+        Tt = ((e1 * d2[:, 1:2] - e2 * d1[:, 1:2]) / det[:, None])[tri]
+        Bt = ((e2 * d1[:, 0:1] - e1 * d2[:, 0:1]) / det[:, None])[tri]
+        Th = sdf.unit(Tt - (Tt * N).sum(1)[:, None] * N)
+        Bh = np.cross(N, Th)
+        Bh *= np.sign((Bh * Bt).sum(1) + 1e-12)[:, None]
+        e = 0.0004
+        dT = (height(X + e * Th) - height(X - e * Th)) / (2 * e)
+        dB = (height(X + e * Bh) - height(X - e * Bh)) / (2 * e)
+        nts = sdf.unit(np.stack([-dT, -dB, np.ones(len(X))], 1))
+        nrm = np.zeros((S, S, 4))
+        nrm[..., :3] = (0.5, 0.5, 1.0)
+        nrm[..., 3] = 1.0
+        nrm[cov, :3] = 0.5 + 0.5 * nts
+        nrm = skin.dilate(nrm, cov, steps=8)
+    name = ob.name
+    imgs = [blend.image_from(base, f"T_{name}_Base"), blend.image_from(mg, f"T_{name}_MG", colorspace="Non-Color")]
+    if nrm is not None:
+        imgs.append(blend.image_from(nrm, f"T_{name}_Normal", colorspace="Non-Color"))
+    if save:
+        blend.save_png(base, os.path.join(OUT, f"{save}_base.png"))
+    mat = painted_material(f"M_{name}", imgs[0], imgs[1], imgs[2] if nrm is not None else None)
+    me.materials.clear()
+    me.materials.append(mat)
+    log(f"{name}: painted {S}px, {cov.sum()} texels, in {time.time() - t:.1f} s")
+    return mat
+
+
+def field_object(name, part):
+    """A field-made part meshed (surface nets), smoothed, reduced to about part.faces faces, smooth-shaded."""
+    t = time.time()
+    lo, hi = part.bounds()
+    V, Q = sdf.surface_nets(part.field, lo, hi, part.step)
+    ob = blend.make_mesh(name, V, Q)
+    n0 = len(ob.data.polygons)
+    bpy.context.view_layer.objects.active = ob
+    if part.smooth:
+        sm = ob.modifiers.new("Smooth", "LAPLACIANSMOOTH")
+        sm.lambda_factor = 0.5
+        sm.iterations = part.smooth
+        sm.use_volume_preserve = True
+        bpy.ops.object.modifier_apply(modifier=sm.name)
+    if n0 > part.faces:
+        dec = ob.modifiers.new("Reduce", "DECIMATE")
+        dec.ratio = part.faces / n0
+        bpy.ops.object.modifier_apply(modifier=dec.name)
+    for poly in ob.data.polygons:
+        poly.use_smooth = True
+    log(f"{name}: {n0} faces meshed, {len(ob.data.polygons)} kept, in {time.time() - t:.1f} s")
+    return ob
+
+
+def weight_matrix(wd, n, names):
+    W = np.zeros((n, len(names)))
+    for k, w in wd.items():
+        W[:, names.index(k)] += w
+    s = W.sum(1, keepdims=True)
+    return W / np.where(s > 0, s, 1)
+
+
+def subdivide(V, F, W, names):
+    """Catmull-Clark once (Blender's Subdivision Surface), the weights carried along as vertex groups."""
+    ob = blend.make_mesh("SubdivTmp", V, F)
+    for j, nm in enumerate(names):
+        idx = np.nonzero(W[:, j] > 0)[0]
+        if len(idx) == 0:
+            continue
+        g = ob.vertex_groups.new(name=nm)
+        for i in idx:
+            g.add([int(i)], float(W[i, j]), "REPLACE")
+    mod = ob.modifiers.new("Subdiv", "SUBSURF")
+    mod.levels = 1
+    mod.render_levels = 1
+    mod.boundary_smooth = "PRESERVE_CORNERS"
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    me = ob.data
+    V2 = blend.coords(ob)
+    F2 = [tuple(p.vertices) for p in me.polygons]
+    gi = {g.index: names.index(g.name) for g in ob.vertex_groups}
+    W2 = np.zeros((len(V2), len(names)))
+    for v in me.vertices:
+        for g in v.groups:
+            W2[v.index, gi[g.group]] = g.weight
+    bpy.data.objects.remove(ob)
+    s = W2.sum(1, keepdims=True)
+    return V2, F2, W2 / np.where(s > 0, s, 1)
+
+
+def build_outfit(hr, bones, W, faces, st, team, tag):
+    """One body dressed in one outfit, at rest: [(object, weights n x bones)]."""
+    names = [b.name for b in bones]
+    out = []
+    t = time.time()
+    b = wear.Body(suits.stand_in(hr, faces), bones, W, faces)
+    piece, fpart = suits.jumpsuit(b, st)
+    V, F, Wp = piece.verts, piece.faces, piece.weights
+    rest = None
+    if st["baffles"]:
+        V, F, Wp = subdivide(V, F, Wp, names)
+        fpart = np.zeros(len(F), dtype=np.int64)
+        Tq, _ = geo.triangles(F)
+        Nv = geo.vertex_normals(V, Tq)
+        rest = V.copy()
+        p, amp = suits.puff(V, b, st)
+        V = V + Nv * (amp * p)[:, None]
+    suit = blend.make_mesh(f"Suit_{tag}", V, F)
+    if len(suit.data.polygons) != len(F):
+        log(f"{tag}: the suit lost faces when checked ({len(F)} -> {len(suit.data.polygons)})")
+        fpart = None
+    log(f"{tag}: suit {len(V)} verts, {len(F)} faces in {time.time() - t:.1f} s")
+    paint_object(suit, opt.suit_tex, lambda X, N, fp: suits.paint_suit(X, N, fp if fp is not None else
+                                                                     np.zeros(len(X), dtype=np.int64), b, st, team),
+                 height=lambda X: suits.suit_height(X, b, st), rest=rest, face_part=fpart)
+    out.append((suit, Wp))
+    # Hands, feet and head sized from the suit.
+    H = suits.head_frame(hr, bones, W)
+    parts = dict(suits.head_parts(H, st))
+    u_top = st["boot_top_u"]
+    for side in ("Left", "Right"):
+        # Gloves and boots wider than the suit everywhere they cover it.
+        cuff = suits.limb_radius(V, b, "arm", side, st["wrist_u"] - 0.32, st["wrist_u"] + 0.03) + 0.006
+        parts[f"Glove{side[0]}"] = suits.Glove(hr, bones, W, side, st, cuff)
+        kn, an = b.B[f"{side}LowerLeg"].head, b.B[f"{side}LowerLeg"].tail
+        top_z = kn[2] + (an[2] - kn[2]) * (u_top - 1.0)
+        if st.get("boot_inside"):
+            # The trousers go over the boot: its shaft sits between the leg and the trouser leg.
+            sr = suits.limb_radius(b.P, b, "leg", side, u_top - 0.05, 1.95) + 0.010
+            er = suits.limb_radius(b.P, b, "leg", side, 1.80, 1.98) + 0.010
+            room = suits.limb_radius(V, b, "leg", side, u_top - 0.05, st["ankle_u"] - 0.02, pct=5) - 0.006
+            if sr > room:
+                log(f"{tag} {side} boot: shaft {sr:.3f} m is wider than the trouser leg allows ({room:.3f} m)")
+            sr, er = min(sr, room), min(er, room)
+        else:
+            lo = min(u_top, st["ankle_u"])
+            sr = suits.limb_radius(V, b, "leg", side, lo - 0.05, max(lo, st["ankle_u"]) + 0.03) + 0.004
+            er = suits.limb_radius(V, b, "leg", side, st["ankle_u"] - 0.08, st["ankle_u"] + 0.03) + 0.004
+        parts[f"Boot{side[0]}"] = suits.Boot(hr, bones, W, side, st, sr, top_z, end_r=er)
+    for key, part in parts.items():
+        ob = field_object(f"{key}_{tag}", part)
+        S = opt.part_tex if key not in ("GloveL", "GloveR") else max(512, opt.part_tex // 2)
+        paint_object(ob, S, lambda X, N, fp, part=part: part.paint(X, N, team), height=part.height)
+        Vp = blend.coords(ob)
+        out.append((ob, weight_matrix(part.weights(Vp), len(Vp), names)))
+    # The body underneath, as a dark undersuit (only seen through gaps, if any): without the head, hands and feet,
+    # which the headgear, gloves and boots cover whole (they'd only poke through them).
+    covered = np.isin(b.part, ["head", "hand", "foot"])
+    kept = [f for f in faces if not covered[list(f)].all()]
+    under = blend.make_mesh(f"Under_{tag}", hr.P[:mh.NB], kept,
+                            [blend.material(f"Under_{tag}", (0.03, 0.03, 0.035), rough=0.8)])
+    out.append((under, W[:mh.NB]))
+    return out
+
+
+def stage_suits():
+    """The owner's style test (18 Dec 2026): each outfit on the hero body (front, three-quarter, side, back, in a
+    relaxed stance) and, with --lineup, every listed body side by side in the team colours."""
+    names = [n for n in opt.bodies.split(",") if n]
+    if wear.REFERENCE in names:
+        names.remove(wear.REFERENCE)
+    names = [wear.REFERENCE] + names
+    blend.clear_scene()
+    cam = blend.setup_studio(samples=opt.samples, look=opt.look or None, exposure=opt.exposure,
+                              portrait=opt.portrait)
+    faces, _ = body_faces()
+    rests = {n: rest_body(n) for n in names}
+    for sname in [s for s in opt.styles.split(",") if s]:
+        st = suits.style(sname)
+        posed = []
+        for i, name in enumerate(names):
+            hr, bones, W = rests[name]
+            team = suits.TEAM[i % len(suits.TEAM)][1]
+            if i > 0:
+                opt.suit_tex, keep_tex = max(1024, opt.suit_tex // 2), opt.suit_tex
+            objs = build_outfit(hr, bones, W, faces, st, team, f"{sname}_{name}")
+            if i > 0:
+                opt.suit_tex = keep_tex
+            rel = pose.relaxed(bones, arm_down=st["arm_down"], elbow=14.0, curl=22.0)
+            group = []
+            for ob, Wo in objs:
+                c = copy_object(ob, f"R_{ob.name}", pose.deform(blend.coords(ob), Wo, bones, rel))
+                c["suit_body"] = name
+                c["suit_index"] = i
+                group.append(c)
+                ob.hide_render = True
+            posed.append((name, group))
+            if not opt.lineup:
+                break
+        hero = posed[0][1]
+        cells = []
+        for yaw in (0, -35, -90, 180):
+            f = os.path.join(OUT, f"_s_{sname}_{yaw}.png")
+            blend.shoot(cam, hero, yaw, f, 480, 760, lens=60,
+                        box=(np.array([-0.55, -0.35, 0.0]), np.array([0.55, 0.35, 2.15])))
+            cells.append(f)
+        blend.contact_sheet(cells, 4, 480, 760, os.path.join(OUT, f"suit_{sname}.jpg"))
+        cells = []
+        for yaw in (0, -35):
+            f = os.path.join(OUT, f"_h_{sname}_{yaw}.png")
+            top = max(blend.coords(o)[:, 2].max() for o in hero if not o.name.startswith("R_Under"))
+            blend.shoot(cam, hero, yaw, f, 560, 560, lens=85,
+                        box=(np.array([-0.26, -0.26, top - 0.50]), np.array([0.26, 0.26, top + 0.01])))
+            cells.append(f)
+        blend.contact_sheet(cells, 2, 560, 560, os.path.join(OUT, f"suit_{sname}_head.jpg"))
+        if opt.detail:
+            cells = []
+            for yaw, box in ((150, (np.array([-0.30, -0.25, 0.0]), np.array([0.30, 0.25, 0.62]))),
+                             (-60, (np.array([-0.30, -0.25, 0.0]), np.array([0.30, 0.25, 0.62]))),
+                             (-30, (np.array([0.10, -0.30, 0.55]), np.array([0.60, 0.30, 1.20]))),
+                             (200, (np.array([0.10, -0.30, 0.55]), np.array([0.60, 0.30, 1.20])))):
+                f = os.path.join(OUT, f"_d_{sname}_{len(cells)}.png")
+                blend.shoot(cam, hero, yaw, f, 480, 480, lens=60, box=box)
+                cells.append(f)
+            blend.contact_sheet(cells, 4, 480, 480, os.path.join(OUT, f"suit_{sname}_detail.jpg"))
+        # The posed outfits, for renders in the Trivia set (render_in_set.py). Their painted textures exist only in
+        # memory, so they're packed into the file.
+        saved = {ob for _, group in posed for ob in group}
+        for ob in saved:
+            for slot in ob.material_slots:
+                if slot.material and slot.material.node_tree:
+                    for node in slot.material.node_tree.nodes:
+                        if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
+                            node.image.pack()
+        blend_path = os.path.join(OUT, f"suit_{sname}.blend")
+        bpy.data.libraries.write(blend_path, saved, fake_user=True)
+        if opt.lineup and len(posed) > 1:
+            gap = 0.80
+            allobs = []
+            for k, (name, group) in enumerate(posed):
+                dx = (k - (len(posed) - 1) / 2) * gap
+                for ob in group:
+                    ob.location.x += dx
+                    allobs.append(ob)
+            f = os.path.join(OUT, f"_l_{sname}.png")
+            w = len(posed) * 360
+            blend.shoot(cam, allobs, -12, f, w, 820, lens=50)
+            blend.contact_sheet([f], 1, w, 820, os.path.join(OUT, f"lineup_{sname}.jpg"))
+        for name, group in posed:
+            for ob in group:
+                ob.hide_render = True
+        log(f"{sname}: rendered")
+
+{"faces": stage_faces, "hair": stage_hair, "export": stage_export, "exec": stage_exec,
+ "suits": stage_suits}[opt.stage]()
 log(f"done in {time.time() - t0:.0f} s")
