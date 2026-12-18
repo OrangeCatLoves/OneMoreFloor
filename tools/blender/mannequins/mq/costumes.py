@@ -1484,21 +1484,62 @@ def duct_set(bones, box, head, boots_top):
 
 # ------------------------------------------------------------------ the two outfits
 
+def snowday_parts(ctx):
+    """The snow day outfit's parts, sized from its suit (ctx: the builder's context)."""
+    from mq import suits
+    H, b, V, sst = ctx.H, ctx.b, ctx.V, ctx.sst
+    mask = KnitMask(H, sst)
+    gog = SnowGoggles(H, mask, sst)
+    hood = Hood(H, ctx.st)
+    parts = dict(Mask=mask, Goggles=gog, Lens=GoggleLens(gog), Hood=hood, Ruff=Ruff(hood), Cords=Cords(hood, b))
+    for side in ("Left", "Right"):
+        # The mitten's cuff goes inside the sleeve.
+        cuff = suits.limb_radius(V, b, "arm", side, sst["wrist_u"] - 0.10, sst["wrist_u"] + 0.03, pct=40) - 0.006
+        parts[f"Mitten{side[0]}"] = Mitten(ctx.bones, side, "knit", cuff)
+        ff = FootFrame(ctx.hr, ctx.bones, ctx.W, side)
+        u_top = sst["boot_top_u"]
+        kn, an = b.B[f"{side}LowerLeg"].head, b.B[f"{side}LowerLeg"].tail
+        top_z = kn[2] + (an[2] - kn[2]) * (u_top - 1.0)
+        sr = suits.limb_radius(b.P, b, "leg", side, u_top - 0.05, 1.95) + 0.010
+        er = suits.limb_radius(b.P, b, "leg", side, 1.80, 1.98) + 0.010
+        room = suits.limb_radius(V, b, "leg", side, u_top - 0.05, sst["ankle_u"] - 0.02, pct=5) - 0.006
+        if sr > room:
+            ctx.log(f"{ctx.tag} {side} boot: shaft {sr:.3f} m is wider than the trouser leg allows ({room:.3f} m)")
+        parts[f"Boot{side[0]}"] = SnowBoot(ff, min(sr, room), top_z, min(er, room))
+    return parts
+
+
+def robot_parts(ctx):
+    st = ctx.st
+    box = BodyBox(ctx.hr, ctx.bones, ctx.W, st)
+    head = HeadBox(ctx.H, st)
+    parts = dict(Body=box, Head=head, Antenna=Antenna(head), Caps=Caps(box))
+    parts.update(duct_set(ctx.bones, box, head, st["boot_top_z"]))
+    for side in ("Left", "Right"):
+        parts[f"Mitt{side[0]}"] = Mitten(ctx.bones, side, "oven", 0.057)
+        parts[f"Boot{side[0]}"] = RainBoot(FootFrame(ctx.hr, ctx.bones, ctx.W, side), 0.089, st["boot_top_z"])
+    return parts
+
+
+# head_keys, hand_keys, feet_keys: the parts the close-ups frame (by name prefix).
 STYLES = {
     "snowday": dict(
         label="Snow day",
-        suit="snowday", head="hood", hands="knit", feet="snowboot",
-        arm_down=63.0,
+        suit="snowday", parts=snowday_parts, arm_down=63.0,
+        head_keys=("Hood_", "Ruff_", "Mask_"), hand_keys=("MittenR_",), feet_keys=("BootL_", "BootR_"),
     ),
     "robot": dict(
         label="Cardboard robot",
-        suit=None, head="box", hands="oven", feet="rainboot",
-        arm_down=42.0, boot_top_z=0.42,
+        suit=None, parts=robot_parts, arm_down=42.0, boot_top_z=0.42,
+        head_keys=("Head_", "Antenna_"), hand_keys=("MittR_",), feet_keys=("BootL_", "BootR_"),
     ),
 }
 
 
 def style(name):
+    if name not in STYLES:
+        from mq import outfits
+        STYLES.update(outfits.STYLES)
     st = dict(STYLES[name])
     st["name"] = name
     return st
@@ -1536,7 +1577,7 @@ def poses(bones, st):
         p.arm("Left", 30, forward=28, elbow=22).arm("Right", 44, forward=4, elbow=12)
     else:
         H, R = p.heads()
-        wrist = np.array([0.262, -0.035, 1.115]) + p.offset * np.array([1, 0, 1])
+        wrist = np.array(st.get("hip_hand", (0.262, -0.035, 1.115))) + p.offset * np.array([1, 0, 1])
         p.reach("Left", "arm", wrist, pole=np.array([1.0, 0.65, 0.15]))
         p.hand_frame("Left", along=np.array([-0.30, 0.55, -0.78]), back=np.array([1.0, 0.1, 0.25]))
         p.arm("Right", down + 8, forward=10, elbow=18)

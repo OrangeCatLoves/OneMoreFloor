@@ -653,8 +653,9 @@ def stage_exec():
 
 # ------------------------------------------------------------------ suits (the owner's style test, 18 Dec 2026)
 
-def painted_material(name, base, mg, nrm=None):
-    """Unity's Lit inputs: Base Map (sRGB), Metallic Map (R = metallic, A = smoothness), Normal Map."""
+def painted_material(name, base, mg, nrm=None, emit=None, emit_strength=4.0):
+    """Unity's Lit inputs: Base Map (sRGB), Metallic Map (R = metallic, A = smoothness), Normal Map, and an
+    Emission Map (sRGB) for parts that glow."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -683,6 +684,11 @@ def painted_material(name, base, mg, nrm=None):
         nm.uv_map = "UVMap"
         nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
         nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+    if emit is not None:
+        te = nt.nodes.new("ShaderNodeTexImage")
+        te.image = emit
+        nt.links.new(te.outputs["Color"], b.inputs["Emission Color"])
+        b.inputs["Emission Strength"].default_value = emit_strength
     return m
 
 
@@ -712,15 +718,22 @@ def paint_object(ob, S, paint, height=None, rest=None, face_part=None, save=None
     fp = None if face_part is None else np.asarray(face_part)[tri_f[tri]]
     maps = []
     for fn in paints:
-        col, sm, metal, _ = fn(X, N, fp)
+        res = fn(X, N, fp)
+        col, sm, metal = res[0], res[1], res[2]
         base = np.zeros((S, S, 4))
         base[..., 3] = 1.0
         base[cov, :3] = col
         mg = np.zeros((S, S, 4))
         mg[cov, 0] = metal
         mg[cov, 3] = sm
-        maps.append((skin.dilate(base, cov, steps=8), skin.dilate(mg, cov, steps=8)))
-    base, mg = maps[0]
+        glow = None
+        if len(res) > 4 and res[4] is not None:
+            glow = np.zeros((S, S, 4))
+            glow[..., 3] = 1.0
+            glow[cov, :3] = res[4]
+            glow = skin.dilate(glow, cov, steps=8)
+        maps.append((skin.dilate(base, cov, steps=8), skin.dilate(mg, cov, steps=8), glow))
+    base, mg, _ = maps[0]
     nrm = None
     if height is not None:
         # Tangent frames per triangle (dX/du, dX/dv), the height's slope along them, as a tangent-space normal.
@@ -747,13 +760,14 @@ def paint_object(ob, S, paint, height=None, rest=None, face_part=None, save=None
     name = ob.name
     nimg = blend.image_from(nrm, f"T_{name}_Normal", colorspace="Non-Color") if nrm is not None else None
     mats = []
-    for k, (base, mg) in enumerate(maps):
+    for k, (base, mg, glow) in enumerate(maps):
         tag = "" if k == 0 else f"_{k}"
         imgs = [blend.image_from(base, f"T_{name}_Base{tag}"),
                 blend.image_from(mg, f"T_{name}_MG{tag}", colorspace="Non-Color")]
         if save and k == 0:
             blend.save_png(base, os.path.join(OUT, f"{save}_base.png"))
-        mats.append(painted_material(f"M_{name}{tag}", imgs[0], imgs[1], nimg))
+        eimg = blend.image_from(glow, f"T_{name}_Emission{tag}") if glow is not None else None
+        mats.append(painted_material(f"M_{name}{tag}", imgs[0], imgs[1], nimg, emit=eimg))
     me.materials.clear()
     me.materials.append(mats[0])
     log(f"{name}: painted {S}px x{len(mats)}, {cov.sum()} texels, in {time.time() - t:.1f} s")
@@ -982,13 +996,14 @@ PART_TEX = {"Body": 2048, "Head": 2048, "Hood": 1024, "Ruff": 1024, "Lens": 1024
 
 
 def build_costume(hr, bones, W, faces, st, teams, tag):
-    """One body in one round-2 outfit (mq.costumes), at rest: ([(object, weights, materials: one per team)],
-    {part key: (object, materials per expression)} for the parts whose face changes)."""
+    """One body in one round-2 outfit (mq.costumes, mq.outfits), at rest: ([(object, weights, materials: one per
+    team)], {part key: (object, materials per expression)} for the parts whose face changes). The outfit's suit (if
+    it has one) is made here; its parts come from the style's own `parts(ctx)`."""
     names = [b.name for b in bones]
     out = []
     faces_of = {}
-    H = suits.head_frame(hr, bones, W)
-    parts = {}
+    ctx = SimpleNamespace(hr=hr, bones=bones, W=W, names=names, tag=tag, log=log, H=suits.head_frame(hr, bones, W),
+                          b=None, V=None, rest=None, sst=None, st=st)
     if st["suit"]:
         t = time.time()
         sst = suits.style(st["suit"])
@@ -998,43 +1013,16 @@ def build_costume(hr, bones, W, faces, st, teams, tag):
         Tq, _ = geo.triangles(F)
         Nv = geo.vertex_normals(V, Tq)
         rest = V.copy()
-        p, amp = suits.puff(V, b, sst)
-        V = V + Nv * (amp * p + suits.pant_folds(rest, b, sst))[:, None]
+        V = V + Nv * suits.suit_offset(rest, b, sst)[:, None]
         suit = blend.make_mesh(f"Suit_{tag}", V, F)
         log(f"{tag}: suit {len(V)} verts, {len(F)} faces in {time.time() - t:.1f} s")
-        zero = np.zeros(1, dtype=np.int64)
         mats = paint_object(suit, opt.suit_tex, [
-            (lambda X, N, fp, tm=tm: suits.paint_suit(X, N, np.zeros(len(X), dtype=np.int64), b, sst, tm))
-            for tm in teams], height=lambda X: suits.suit_height(X, b, sst), rest=rest)
+            (lambda X, N, fp, k=k, tm=tm: suits.paint_suit(X, N, np.zeros(len(X), dtype=np.int64), b, sst, tm,
+                                                           number=k + 1))
+            for k, tm in enumerate(teams)], height=lambda X: suits.suit_height(X, b, sst), rest=rest)
         out.append((suit, Wp, mats))
-        mask = costumes.KnitMask(H, sst)
-        gog = costumes.SnowGoggles(H, mask, sst)
-        hood = costumes.Hood(H, st)
-        parts.update(Mask=mask, Goggles=gog, Lens=costumes.GoggleLens(gog), Hood=hood, Ruff=costumes.Ruff(hood),
-                     Cords=costumes.Cords(hood, b))
-        for side in ("Left", "Right"):
-            # The mitten's cuff goes inside the sleeve.
-            cuff = suits.limb_radius(V, b, "arm", side, sst["wrist_u"] - 0.10, sst["wrist_u"] + 0.03, pct=40) - 0.006
-            parts[f"Mitten{side[0]}"] = costumes.Mitten(bones, side, "knit", cuff)
-            ff = costumes.FootFrame(hr, bones, W, side)
-            u_top = sst["boot_top_u"]
-            kn, an = b.B[f"{side}LowerLeg"].head, b.B[f"{side}LowerLeg"].tail
-            top_z = kn[2] + (an[2] - kn[2]) * (u_top - 1.0)
-            sr = suits.limb_radius(b.P, b, "leg", side, u_top - 0.05, 1.95) + 0.010
-            er = suits.limb_radius(b.P, b, "leg", side, 1.80, 1.98) + 0.010
-            room = suits.limb_radius(V, b, "leg", side, u_top - 0.05, sst["ankle_u"] - 0.02, pct=5) - 0.006
-            if sr > room:
-                log(f"{tag} {side} boot: shaft {sr:.3f} m is wider than the trouser leg allows ({room:.3f} m)")
-            parts[f"Boot{side[0]}"] = costumes.SnowBoot(ff, min(sr, room), top_z, min(er, room))
-    else:
-        box = costumes.BodyBox(hr, bones, W, st)
-        head = costumes.HeadBox(H, st)
-        parts.update(Body=box, Head=head, Antenna=costumes.Antenna(head), Caps=costumes.Caps(box))
-        parts.update(costumes.duct_set(bones, box, head, st["boot_top_z"]))
-        for side in ("Left", "Right"):
-            parts[f"Mitt{side[0]}"] = costumes.Mitten(bones, side, "oven", 0.057)
-            parts[f"Boot{side[0]}"] = costumes.RainBoot(costumes.FootFrame(hr, bones, W, side), 0.089,
-                                                        st["boot_top_z"])
+        ctx.b, ctx.V, ctx.rest, ctx.sst, ctx.F, ctx.Wp = b, V, rest, sst, F, Wp
+    parts = st["parts"](ctx)
     for key, part in parts.items():
         t = time.time()
         if getattr(part, "is_mesh", False):
@@ -1043,10 +1031,12 @@ def build_costume(hr, bones, W, faces, st, teams, tag):
             log(f"{key}_{tag}: {len(Fm)} faces made in {time.time() - t:.1f} s")
         else:
             ob = field_object(f"{key}_{tag}", part)
-        S = PART_TEX.get(key, opt.part_tex if not key[:-1] in ("Mitten", "Mitt") else 1024)
+        S = PART_TEX.get(key, getattr(part, "tex", opt.part_tex))
         if opt.part_tex < 1024:
             S = min(S, opt.part_tex)            # quick test runs
         if hasattr(part, "expression"):
+            if hasattr(part, "number"):
+                part.number = 1
             fns = [(lambda X, N, fp, e=e, part=part: (setattr(part, "expression", e), part.paint(X, N, teams[0]))[1])
                    for e in costumes.EXPRESSIONS]
             emats = paint_object(ob, S, fns, height=part.height)
@@ -1062,7 +1052,7 @@ def build_costume(hr, bones, W, faces, st, teams, tag):
         Vp = blend.coords(ob)
         out.append((ob, weight_matrix(part.weights(Vp), len(Vp), names), mats))
     if st["suit"]:
-        covered = np.isin(b.part, ["head", "hand", "foot"])
+        covered = np.isin(ctx.b.part, ["head", "hand", "foot"])
         kept = [f for f in faces if not covered[list(f)].all()]
         mat = blend.material(f"Under_{tag}", (0.03, 0.03, 0.035), rough=0.8)
         under = blend.make_mesh(f"Under_{tag}", hr.P[:mh.NB], kept, [mat])
@@ -1101,8 +1091,8 @@ def stage_costumes():
             blend.contact_sheet(cells, cols, w, h, os.path.join(OUT, out))
 
         def heads(group):
-            keys = ("Hood_", "Ruff_", "Mask_") if st["suit"] else ("Head_", "Antenna_")
-            return [o for o in group if any(o["src"].startswith(k) for k in keys)]
+            keys = tuple(st["head_keys"])
+            return [o for o in group if o["src"].startswith(keys)]
         if "turn" in shots:
             cells = []
             for yaw in (0, -35, -90, 180):
@@ -1183,8 +1173,8 @@ def stage_costumes():
                     d.location.x = 0.0
         if "detail" in shots:
             g = posed["idle"]
-            hand = [o for o in g if o["src"].startswith(("MittenR_", "MittR_"))]
-            feet = [o for o in g if o["src"].startswith(("BootL_", "BootR_"))]
+            hand = [o for o in g if o["src"].startswith(tuple(st["hand_keys"]))]
+            feet = [o for o in g if o["src"].startswith(tuple(st["feet_keys"]))]
             cells = []
             for k, (yaw, fr, mg) in enumerate(((-60, hand, 1.5), (-30, feet, 1.15), (180, heads(g), 1.5),
                                                 (-60, heads(g), 1.2))):

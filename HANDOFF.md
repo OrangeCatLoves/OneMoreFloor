@@ -25,6 +25,36 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 
 ## Log (newest first)
 
+### 2026-12-19 — Claude Code — new characters: outfit round 2, the other six (WIP)
+- Did:
+  - Owner (19 Dec), after the checkpoint: "Yes proceed with all of them" (rework the stunt suit and mascot; build the diver, bomb-disposal suit, tin knight and beekeeper).
+  - New `mq/outfits.py` with the six outfits:
+    - Stunt rider: big helmet with an LED face in the visor, armour plates, the number on the back.
+    - Mascot: a head 1.5 times bigger, eyes and mouths that change, a jersey, four-finger gloves, floppy feet.
+    - Deep-sea diver: a Mark V-style helmet with the eyes in the front port, a breastplate, a weight belt, an air hose, lead boots.
+    - Bomb squad: quilted padding, dark plates, a giant helmet whose visor shows the face, a high collar, hazard stripes.
+    - Tin knight: a bucket helm with an eye slit and a plume, dented plate over chainmail, a tabard with a chevron and the number.
+    - Beekeeper: a straw hat, a veil with the face behind it, a baggy suit, long gloves, wellies, a smoker.
+  - One costume pipeline for all outfits:
+    - Each style gives `suit` and `parts(ctx)`. A suit style can also give `offset`, `paint` and `height`.
+    - Plates measure their distance to the suit mesh with a BVH tree.
+    - A paint can return a glow, which becomes an Emission map.
+    - Snow day and the robot now use the same pipeline. Not re-run since.
+- Checks:
+  - py_compile passes on all four files.
+  - Quick builds (16 samples, small textures; turnaround and poses) for all six: exit 0, no errors.
+  - Fixes made after those builds compile but aren't re-rendered yet: the bomb suit's lamp, plates, pads and boots; the mascot's feet; the knight's gauntlets, skirt and plume.
+  - The beekeeper's first renders aren't reviewed yet.
+- Files: `tools/blender/mannequins/` (build_humans.py, mq/costumes.py, mq/suits.py, new mq/outfits.py); `docs/PROJECT_CONTEXT.md`; moved 1 old entry to `HANDOFF_ARCHIVE.md`.
+- Other agent needs to know: nothing in `Assets/` changed.
+- Owner to check: nothing yet.
+- Next:
+  - Review the beekeeper.
+  - Re-test the fixes: `--styles bomb,knight,mascot,beekeeper --samples 16 --part-tex 256 --suit-tex 512 --shots turn,poses`.
+  - Full build of the six (64 samples), then the Trivia stage renders.
+  - Update the review page and the artifact. The local page (`Temp/review-outfits/index.html`) is already restructured as an eight-outfit picker and waits for the images.
+  - Then his shortlist.
+
 ### 2026-12-19 — Claude Code — new characters: outfit round 2 checkpoint (WIP)
 - Did:
   - Owner (19 Dec) on round 1: the idea is right, but the designs look "rather surgical". Improve the three and design more suits. Model on the laptop while his PC is busy. He approved a checkpoint of two first (plan in `docs/PROJECT_CONTEXT.md` section 7, Characters, "Round 2").
@@ -304,10 +334,3 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 - Other agent needs to know: run the checks before handing round 3 back. Name pass-through visuals with `Beam`, `Haze`, `Glow` or `Decal`.
 - Owner to check: nothing until round 3.
 - Next: Codex builds round 3. Claude Code reruns the checks, then opens the room on the home PC.
-
-### 2026-11-19 — Claude Code — camera twitch while running
-- Did: the owner saw the view twitch while running. Measured it on the home PC, frame by frame. Causes: (1) the character climbs each 20 cm step in a few milliseconds, so the camera jolted up to 38 mm per frame; (2) VSync was off, so the Editor drew ~300 fps into Parsec's 60 fps stream. Fixes: the camera now eases up and down steps (`stepSmoothTime`, `maxSmoothedStep` in `PlayerCameraSettings`); VSync on for players; `PlaytestFrameRate` Editor script caps Play mode to the stream rate (FishNet resets the cap to 500, so it is re-applied). Added `PlayerController.PlaceAt` for teleports.
-- Files: `Assets/_OneMoreFloor/Game/Player/`, `Assets/_OneMoreFloor/Data/`, `Assets/_OneMoreFloor/Editor/`, `Assets/_OneMoreFloor/Tests/PlayMode/`, `ProjectSettings/QualitySettings.asset`, `docs/PROJECT_CONTEXT.md`.
-- Checks: on the home PC, 82 EditMode tests pass; 22 of 23 PlayMode tests pass, including the new stairs test. The failure is Codex's walkthrough test, which writes into `art-source/` (not synced to the PC). On stairs the camera now rises at the stairs' slope (≤15 mm per frame at ~250 fps) instead of jolting. Flat running and standing were already smooth (camera within 0.1 mm). The camera's collision with props caused no pops. Play mode holds 60 fps on the PC.
-- Other agent needs to know: the test arena's jump block `GapAfter5m` overlaps half the stairs (my layout mistake, harmless).
-- Owner to check: whether running, and running up the stage steps, still feels twitchy.

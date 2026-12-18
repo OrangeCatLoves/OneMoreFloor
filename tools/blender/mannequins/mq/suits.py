@@ -80,6 +80,9 @@ STYLES = {
 
 
 def style(name):
+    if name not in STYLES:
+        from mq import outfits
+        STYLES.update(outfits.SUITS)
     st = dict(STYLES[name])
     st["name"] = name
     return st
@@ -502,8 +505,23 @@ def limb_radius(V, b, chain, side, u_lo, u_hi, pct=98):
     return float(np.percentile(np.linalg.norm(Q[sel] - A[sel], axis=1), pct))
 
 
-def paint_suit(X, N, part, b, st, team):
-    """The suit's colour (sRGB), smoothness, metallic and height (metres, for the normal map) at rest points X."""
+def suit_offset(X, b, st):
+    """How far (metres, along the normal) the suit's surface moves out from where it's laid: the quilting's puff
+    and the trousers' folds, or the outfit's own (st["offset"], mq.outfits)."""
+    if st.get("offset"):
+        return st["offset"](X, b, st)
+    out = pant_folds(X, b, st)
+    if st.get("baffles"):
+        p, amp = puff(X, b, st)
+        out = out + amp * p
+    return out
+
+
+def paint_suit(X, N, part, b, st, team, number=1):
+    """The suit's colour (sRGB), smoothness, metallic and height (metres, for the normal map) at rest points X.
+    number: the player's (1-4), for outfits that show it."""
+    if st.get("paint"):
+        return st["paint"](X, N, b, st, team, number)
     n = len(X)
     team = np.asarray(team)
     col = np.tile(team, (n, 1))
@@ -602,6 +620,8 @@ def stripe_distance(X, b):
 
 def suit_height(X, b, st):
     """The suit's surface relief (metres): quilting, seams and the knit of the collar."""
+    if st.get("height"):
+        return st["height"](X, b, st)
     h = np.zeros(len(X))
     if st["name"] == "stunt":
         # Diamond quilting over the shoulders (front and back).
