@@ -25,6 +25,37 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 
 ## Log (newest first)
 
+### 2026-12-19 — Claude Code — new characters: outfit round 2 checkpoint (WIP)
+- Did:
+  - Owner (19 Dec) on round 1: the idea is right, but the designs look "rather surgical". Improve the three and design more suits. Model on the laptop while his PC is busy. He approved a checkpoint of two first (plan in `docs/PROJECT_CONTEXT.md` section 7, Characters, "Round 2").
+  - Built the checkpoint on the Athletic body:
+    - "Snow day" (the puffer reworked): oversized quilted jacket with zip, pocket and sleeve patch; hood with a fur ruff and drawstrings; knit mask; goggles whose separate lens shows cartoon eyes; knit mittens; puffy trousers bunched over snow boots, with a fuller seat (the cleft between the buttocks is filled down to the crotch).
+    - Cardboard robot: painted box body (control panel, bottle caps, tape, arrows, the player's number on the back); kraft box head with a marker face and flaps; foil-duct limbs; oven mitts; rain boots.
+    - Four swappable expressions each (bright, happy, surprised, determined) and the deeper team colours `costumes.TEAM2`.
+  - New code:
+    - `mq/costumes.py`: the parts, faces and poses.
+    - The `snowday` style in `mq/suits.py`, with `seat_hull` and `pant_folds`.
+    - A two-bone pose solver, `pose.Poser`.
+    - A warm studio in `mq/blend.py`: `setup_stage` and `turn_shoot`. `backlights_on_backdrop` uses light linking, which EEVEE supports.
+    - `build_humans.py --stage costumes`: shots turn, poses, hero, faces, teams and detail; it also saves `suit_<style>.blend` for `render_in_set.py`.
+  - Updated the private review page ("Outfit style test"): round 2 on top, round 1 collapsed below.
+- Files: `tools/blender/mannequins/` (build_humans.py, mq/costumes.py, mq/suits.py, mq/pose.py, mq/blend.py); `docs/PROJECT_CONTEXT.md`; moved 7 old entries to `HANDOFF_ARCHIVE.md`.
+- Checks:
+  - Full build of both styles (64 samples): exit 0, no errors in the log.
+  - All six sheets per style, plus the Trivia stage shots, were checked by eye.
+  - Each character is about 200k triangles: preview meshes, 10 times the 20k budget. Reduce them when importing the picked outfits.
+- Other agent needs to know: nothing in `Assets/` changed. The new characters are still Claude Code's (owner, 10 Dec).
+- Owner to check: the review page. Is the direction right? Then the remaining six get built.
+- Next (after his OK):
+  - Rework the stunt suit and the mascot the same way.
+  - Build the deep-sea diver, the bomb-disposal suit, the tin knight and the beekeeper.
+  - Five-body lineups of his shortlist.
+  - Then Unity: import, colour-mask textures, 20k triangles with 3 LODs, physics bones (the robot's antenna), the switcher, ASSET_LOG entries.
+  - The robot's arm holes allow about 40 degrees above or below level; keep animations inside that.
+  - Commands:
+    - `blender --background --factory-startup --python tools/blender/mannequins/build_humans.py -- --stage costumes --styles snowday,robot --bodies Athletic --samples 64 --exposure -0.25 --out <dir>`
+    - then `blender --background art-source/trivia/Trivia_Round01.blend --python tools/blender/mannequins/render_in_set.py -- --suits <dir> --styles snowday,robot --players 0,1,2,3 --out <dir>`
+
 ### 2026-12-18 — Claude Code — new characters: outfit style test (WIP)
 - Did:
   - Owner (18 Dec): realistic characters would look out of place in a fun, goofy game. The new characters are goofy and fully covered by an outfit, so only the outside needs modelling. The realistic redesign is paused (Athletic2 stays in the code; the other four weren't built).
@@ -280,57 +311,3 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 - Checks: on the home PC, 82 EditMode tests pass; 22 of 23 PlayMode tests pass, including the new stairs test. The failure is Codex's walkthrough test, which writes into `art-source/` (not synced to the PC). On stairs the camera now rises at the stairs' slope (≤15 mm per frame at ~250 fps) instead of jolting. Flat running and standing were already smooth (camera within 0.1 mm). The camera's collision with props caused no pops. Play mode holds 60 fps on the PC.
 - Other agent needs to know: the test arena's jump block `GapAfter5m` overlaps half the stairs (my layout mistake, harmless).
 - Owner to check: whether running, and running up the stage steps, still feels twitchy.
-
-### 2026-11-19 — Claude Code — home PC: agents open Unity themselves
-- Did: added `tools/homepc/open-unity.sh`, which opens Unity on the home PC's desktop from the laptop (a one-off scheduled task, deleted straight away) and waits until it's ready. The owner asked for this and allowed the script in `.claude/settings.local.json`. The laptop now reaches the PC by name (`WeiBin`), because its IP address changed from .207 to .103. Sent round 2 to the home PC and opened it for the owner's playtest.
-- Files: `tools/homepc/`, `docs/PROJECT_CONTEXT.md`, `HANDOFF.md`.
-- Checks: the script started Unity in the owner's desktop session (session 5) and left no task behind. In Play mode, the Trivia review scene runs on the RTX 3060 at about 190–300 fps, with no Console errors or warnings.
-- Other agent needs to know: before a home PC playtest, run `bash tools/homepc/sync.sh`, then `bash tools/homepc/open-unity.sh`. Codex's round 2 request is done (synced and opened).
-- Owner to check: playtest round 2 through Parsec and give comments.
-- Next: turn the owner's comments plus my six round 2 findings into a round 3 request for Codex.
-
-### 2026-11-12 — Claude Code — review of Trivia art round 2
-- Did: reviewed Codex's round 2 in Unity on the laptop, with my own captures from 10 viewpoints. Made `tools/homepc/sync.sh` report an unreachable home PC instead of failing silently. The room has not been sent to the home PC: the laptop was off the home network.
-- Files: `tools/homepc/`, `HANDOFF.md`.
-- Checks: 82 EditMode and 22 PlayMode tests pass. 997,614 triangles, no broken materials, 3 lightmaps, no Console errors from the room. On the laptop's Intel Arc graphics: about 68 fps in a small 826×400 Game view, looking out of the lift.
-- Other agent needs to know: all nine items are addressed, but I found issues the owner may want fixed before he playtests. (1) The tie-back is a 3 cm straight rod that enters the curtain; it doesn't read as a rope wrapped around it. (2) Ground seating rows are now 2 m apart, which makes the hall look emptier, against item 8. (3) The audience side walls are still mostly bare, and the ornate side boxes were removed. (4) The step landing is a plain slab with no trim, the stage's lit gold edge stops dead where it meets it, and floor lamp 09 and an urn stand at the top of the steps. (5) The players' TV is 1.4 m wide: from the outer podiums it is about 6 m away at a steep angle, and its plain black back faces the audience at centre stage. (6) The rear control desk is plain black boxes. These are not a request yet: the owner decides.
-- Owner to check: decide whether Codex fixes these first or he playtests first.
-- Next: on the owner's decision, either a round 3 request to Codex, or `tools/homepc/sync.sh` and a playtest on the home PC.
-
-### 2026-11-12 — Codex — Trivia art round 2 WIP
-- Did: completed the nine feedback items and whole-room audit, keeping the hall's outer dimensions. Fixed attached curtain ties, lift floor overlap and all lamp axes; turned podiums, added the shared TV, moved steps to the lift corner, expanded the big screen, and made seating/galleries/control/camera positions functional. Rebuilt and rebaked Unity, reviewed twelve matching before/after pairs. Closed the round-2 open request; stopped for playtest.
-- Files: owned art folders, `tools/blender/`, asset log and this handoff. Evidence and remaining gaps: `art-source/renders/trivia/round-05/review.md`; complete list of 648 changed/added/removed imported object records: `name-changes.md` beside it. Source, reports, new C# metas and small ordinary-Git JPEGs are committed; large generated art/metas stay local pending approval and are included by home-PC sync.
-- Other agent needs to know: 997,614 imported triangles (down 35.6%), 397 render meshes, 96 colliders, 16 buttons, 6 live surfaces, 50 light markers, 25 materials/110 maps. Big screen and player TV share 2.9634146:1. Objectives face +Z at y=0.6, z=1.45; host is (-6.4, 0.6, 3.1); button press vector is (0, -0.978148, +0.207912). New optical markers and explicit FBX basis conversion fix nested lamp transforms. Import README has all contracts. Baked scene: 185 receivers, 42 UV2 copies, 3 lightmaps and 113 probes.
-- Checks: final rebuild/captures/source and imported audits pass; all 12 actual lamp lenses align and all 20 player-to-TV rays clear. Whole-room coplanar scan removes the 7.5 m² hall/cab defect; 31 retained construction/decorative contact pairs are classified candidly in the journal. 82 EditMode + 22 PlayMode tests pass, none skipped. Existing player motor walks lift/stage, all seating rows, rear control, both gallery stairs and galleries; first/third-person evidence saved. Shared project settings restored after Unity's automatic serialization.
-- Owner to check: after Claude syncs the home PC, assess four-player/camera comfort, TV readability, moving shimmer and the revised room. Cloth/flower/ornament realism still falls short of the concepts; 500k visible triangles, laptop performance and multiplayer room behaviour remain unproven. This is WIP pending owner acceptance, not a passed visual gate.
-- Next: Claude Code sends this room to the home PC and opens the review. No further self-directed art refinement before the owner's feedback; host/audience and game rules remain outside this art round.
-
-### 2026-11-11 — Claude Code — owner's first Trivia playtest
-- Did: the owner playtested iteration 22 on his home PC. Wrote his feedback up as round 2 in `docs/floors/trivia_art_feedback.md`, after confirming three defects in the review scene's data: the lift and hall floors overlap at the same height, the 4 floor lamp heads point down while their lights shine up, and the tie-back is one floating 19.8 m band. Updated the art brief and the Trivia spec to match his decisions.
-- Files: `docs/floors/`, `HANDOFF.md`, `docs/PROJECT_CONTEXT.md`.
-- Other agent needs to know: the owner decided the players face the audience, one TV for the players sits at the centre of the stage front, the stage steps move to the lift side, and the big screen loses its side panels. The room's size is fine. His design instruction is quoted in the feedback file and applies to the whole room.
-- Owner to check: nothing until Codex finishes round 2.
-- Next: Codex does round 2. Claude Code then runs `tools/homepc/sync.sh` and opens the room on the home PC for the owner's next playtest.
-
-### 2026-11-10 — Claude Code — home PC playtest setup
-- Did: set up the owner's home PC (RTX 3060) as the playtest machine, reached from the laptop over SSH. Installed the Unity CLI and Unity 6000.3.28f1 there, copied the project to `C:\OneMoreFloor`, and added `tools/homepc/sync.sh` to send changes. Work and files stay on the laptop.
-- Files: `tools/homepc/`, `HANDOFF.md`, `docs/PROJECT_CONTEXT.md`.
-- Other agent needs to know: how it works is in `docs/PROJECT_CONTEXT.md` section 11. After an art round, run `tools/homepc/sync.sh` before the owner playtests; it also sends the local-only art. Never edit the copy on the home PC.
-- Checks: the owner opened the project there through Unity Hub (**Add > Add project from disk**, `C:\OneMoreFloor`). Claude Code opened the Trivia review scene and pressed Play over SSH: Unity reports the RTX 3060, 319 lightmapped renderers and 2 lightmaps loaded, no broken materials, no Console errors, about 230–245 fps with one player.
-- Owner to check: playtest the Trivia review scene on the home PC and give feedback on the room's look and size.
-- Next: Claude Code passes the owner's feedback to Codex as an open request. The Trivia rule questions in `docs/floors/trivia.md` still need answers before build step 5.
-
-### 2026-11-10 — Claude Code — review of Trivia art, iteration 22
-- Did: reviewed Codex's iteration 22 (journal, comparisons, import notes). Recorded the owner's decision to playtest only on his home PC (RTX 3060) through Parsec. Confirmed that a fresh clone can't download LFS files: GitHub answers "This repository exceeded its LFS budget". No code or art changed.
-- Files: `HANDOFF.md`, `docs/PROJECT_CONTEXT.md`.
-- Other agent needs to know: the review scene has not been opened for the owner yet. Unity must run on the home PC for his playtests, and the local-only files (Starter Assets, Trivia's FBX, maps, materials and review scene) exist only on the laptop. Don't start more self-directed refinement passes: the next input is the owner's playtest feedback.
-- Owner to check: decide how the home PC gets the project (`docs/PROJECT_CONTEXT.md` section 13, questions 8 and 9).
-- Next: set up the home PC, then the owner playtests the Trivia review scene there.
-
-### 2026-11-09 — Codex — Trivia refinement WIP
-- Did: pulled latest; rebuilt denser rose/phlox bouquets, rounded petals and veined leaves, refined carved relief, added cloth specular maps/wood clearcoat and warm-white bulbs. Rendered iteration 22 from all three fixed cameras and reviewed close-ups. Room proportions remain frozen.
-- Files: owned art folders and this handoff. Current journal/comparisons: `art-source/renders/trivia/round-04/` and `round-01/comparison-22_view-*.jpg`. Large binaries/metas remain local pending approval; small JPEG evidence retains the scoped ordinary-Git exception while LFS quota is exhausted.
-- Other agent needs to know: review lighting now includes baked areas/bounce, 319 lightmapped renderers, 79 UV2 mesh copies and 113 light probes. Preserve Custom cubemap assignments/indoor fallback and the corrected reflection bake: disable reflection feedback and import linear HDR. A saturated-probe failure was isolated and fixed; the audit now rejects excessive/nonfinite HDR. Screen is Unlit; wood Complex Lit; cloth low-F0 Lit. Full light counts, settings and rebuild commands are in `art-source/trivia/README.md`.
-- Checks: 1,549,521 imported triangles (+12.3%), 520 render objects, 25 materials/110 maps (17 sets 2K, 8 at 64px). All 179 source interaction/collision checks and 77 imported markers unchanged. Geometry/import/HDR audits pass; 82 EditMode + 22 PlayMode tests pass, none skipped, including saved lighting and first/third-person walking captures. Shared settings unchanged. Existing shared-seat FBX export warnings remain; imported bindings pass.
-- Owner to check: playtest still deferred. Saved comparisons show remaining procedural flower/ornament repetition, regular folds, darker reverse hall and engine reflection/sheen gaps. Performance is unproven. Differences are not all minor; the visual gate remains open.
-- Next: Claude Code has the local FBX, 110 maps/25 materials, 79 colliders, 16 buttons, 5 screens, stable markers and review/bake tools ready when integration is appropriate. Bespoke cloth/ornament, production reflections/LODs and laptop/two-player checks remain; reserve proportion changes for the owner's later feedback.

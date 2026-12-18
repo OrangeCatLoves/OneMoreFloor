@@ -168,3 +168,136 @@ def relaxed(bones, arm_down=72.0, elbow=12.0, curl=18.0):
 def legs_apart(bones, degrees=20.0):
     """The rest pose with each leg swung out sideways (for baking: the thighs don't touch)."""
     return {"LeftUpperLeg": axis_angle([0, 1.0, 0], -degrees), "RightUpperLeg": axis_angle([0, 1.0, 0], degrees)}
+
+
+# ------------------------------------------------------------------ expressive poses (Claude Code, 19 Dec 2026)
+
+# Each limb's hinge at rest, as the axis a positive turn about bends it (elbows bend the forearm forward, knees the
+# shin back).
+HINGE = {("Left", "arm"): (0.0, 0.0, -1.0), ("Right", "arm"): (0.0, 0.0, 1.0),
+         ("Left", "leg"): (1.0, 0.0, 0.0), ("Right", "leg"): (1.0, 0.0, 0.0)}
+CHAIN = {"arm": ("UpperArm", "LowerArm", "Hand"), "leg": ("UpperLeg", "LowerLeg", "Foot")}
+
+
+def two_bone(S, T, b1, b2, h0, pole):
+    """World rotations (R1, R2) for a two-bone limb whose first joint is at S, reaching for T: the middle joint
+    (elbow, knee) bends toward `pole`; the hinge stays a hinge (no twist between the two bones)."""
+    S, T, pole = (np.asarray(x, dtype=np.float64) for x in (S, T, pole))
+    a0 = unit(b1.tail - b1.head)
+    c0 = unit(b2.tail - b2.head)
+    l1 = float(np.linalg.norm(b1.tail - b1.head))
+    l2 = float(np.linalg.norm(b2.tail - b2.head))
+    h0 = unit(np.asarray(h0) - np.dot(h0, a0) * a0)
+    g0 = np.cross(h0, a0)
+    D = float(np.linalg.norm(T - S))
+    D = min(max(D, abs(l1 - l2) + 1e-4), l1 + l2 - 1e-4)
+    u = unit(T - S)
+    p = unit(pole - np.dot(pole, u) * u)
+    al = np.arccos(np.clip((l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), -1, 1))
+    E = S + l1 * (np.cos(al) * u + np.sin(al) * p)
+    a = unit(E - S)
+    f = unit(S + u * D - E)
+    g = f - np.dot(f, a) * a
+    g = unit(g) if np.linalg.norm(g) > 1e-6 else -p
+    h = np.cross(a, g)
+    R1 = np.stack([a, g, h], 1) @ np.stack([a0, g0, h0], 1).T
+    c = R1 @ c0
+    phi = np.degrees(np.arctan2(np.dot(h, np.cross(c, f)), np.dot(c, f)))
+    return R1, axis_angle(h, phi) @ R1
+
+
+class Poser:
+    """A pose built up step by step: local turns (about rest-frame axes, in the parent's posed frame), limbs aimed by
+    angle or reaching for points (two-bone IK), and a shift of the whole body (offset, applied after skinning).
+    Targets are world points, offset included; feet planted where they stand at rest unless told otherwise."""
+
+    def __init__(self, bones):
+        self.bones = bones
+        self.by = {b.name: b for b in bones}
+        self.local = {}
+        self.fixed = {}
+        self.offset = np.zeros(3)
+
+    def turn(self, name, axis, degrees):
+        self.local[name] = axis_angle(axis, degrees) @ self.local.get(name, np.eye(3))
+        return self
+
+    def rotations(self):
+        R = {}
+        for b in self.bones:
+            if b.name in self.fixed:
+                R[b.name] = self.fixed[b.name]
+            else:
+                Rp = R[b.parent] if b.parent else np.eye(3)
+                R[b.name] = Rp @ self.local.get(b.name, np.eye(3))
+        return R
+
+    def heads(self):
+        """Posed joint positions (offset included) and world rotations."""
+        R = self.rotations()
+        _, H = world(self.bones, R)
+        return {k: v + self.offset for k, v in H.items()}, R
+
+    def reach(self, side, chain, target, pole, end=None):
+        """The limb's end joint (wrist, ankle) to target; end: the hand's or foot's world rotation (default: carried
+        on from the forearm, or for a foot, level as at rest)."""
+        n1, n2, n3 = (f"{side}{x}" for x in CHAIN[chain])
+        H, _ = self.heads()
+        R1, R2 = two_bone(H[n1] - self.offset, np.asarray(target) - self.offset, self.by[n1], self.by[n2],
+                          HINGE[(side, chain)], pole)
+        self.fixed[n1], self.fixed[n2] = R1, R2
+        if end is not None:
+            self.fixed[n3] = end
+        elif chain == "leg":
+            self.fixed[n3] = np.eye(3)
+        else:
+            self.fixed.pop(n3, None)
+        return self
+
+    def plant(self, side, step=(0.0, 0.0, 0.0), toe_out=0.0, pole=(0.0, -1.0, 0.0)):
+        """A foot on the ground where it stands at rest (moved by step), turned out by toe_out degrees."""
+        foot = self.by[f"{side}Foot"]
+        sx = 1.0 if side == "Left" else -1.0
+        return self.reach(side, "leg", foot.head + np.asarray(step), pole,
+                          end=axis_angle([0, 0, 1.0], sx * toe_out))
+
+    def arm(self, side, down, forward=8.0, elbow=12.0, ext=0.0):
+        """An arm by angles (as in `relaxed`): down from level (negative: raised), forward, the elbow bent; ext turns
+        the arm outward about itself first (90: the palm faces forward and the elbow bends the forearm up)."""
+        sx = 1.0 if side == "Left" else -1.0
+        Ru = axis_angle([0, -1.0, 0], -sx * down) @ axis_angle([0, 0, 1.0], -sx * forward) @ axis_angle([1.0, 0, 0],
+                                                                                                     -ext)
+        self.fixed[f"{side}UpperArm"] = Ru
+        self.fixed[f"{side}LowerArm"] = axis_angle(Ru @ np.array([0, 0, 1.0]), -sx * elbow) @ Ru
+        self.fixed.pop(f"{side}Hand", None)
+        return self
+
+    def hand_frame(self, side, along, back):
+        """A hand's world rotation from where its fingers point (along) and the back of the hand faces (back)."""
+        by = self.by
+        h = by[f"{side}Hand"]
+        x0 = unit(h.tail - h.head)
+        self.fixed[f"{side}Hand"] = frame(along, back) @ frame(x0, [0, 0, 1.0]).T
+        return self
+
+    def hand(self, side, axis, degrees):
+        """Turn a hand at the wrist (about a world axis), after its forearm is set."""
+        R = self.rotations()
+        self.fixed[f"{side}Hand"] = axis_angle(axis, degrees) @ R[f"{side}LowerArm"]
+        return self
+
+    def curl(self, degrees, thumb=0.6):
+        """Fingers loosely curled (local turns, as in `relaxed`)."""
+        for side in ("Left", "Right"):
+            for label in ("Index", "Middle", "Ring", "Little", "Thumb"):
+                for part in ("Proximal", "Intermediate", "Distal"):
+                    bn = self.by.get(f"{side}{label}{part}")
+                    if bn is None:
+                        continue
+                    d = unit(bn.tail - bn.head)
+                    c = degrees * (thumb if label == "Thumb" else 1.0) * (1.0 if part == "Proximal" else 1.3)
+                    self.turn(bn.name, np.cross(d, [0, 0, 1.0]), -c)
+        return self
+
+    def deform(self, P, W):
+        return deform(P, W, self.bones, self.rotations()) + self.offset

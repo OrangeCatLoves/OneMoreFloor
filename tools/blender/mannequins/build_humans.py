@@ -19,7 +19,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from mq import basewear, blend, cards, face, geo, groom, human, mh, pose, relief, sdf, skin, sneaker, suits, wear  # noqa: E402
+from mq import basewear, blend, cards, costumes, face, geo, groom, human, mh, pose, relief, sdf, skin, sneaker, suits, wear  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 ap = argparse.ArgumentParser()
@@ -45,6 +45,7 @@ ap.add_argument("--styles", default="stunt,puffer,mascot", help="suits stage: th
 ap.add_argument("--suit-tex", dest="suit_tex", type=int, default=2048, help="suits stage: the suit's texture size")
 ap.add_argument("--part-tex", dest="part_tex", type=int, default=1024, help="suits stage: other parts' texture size")
 ap.add_argument("--lineup", action="store_true", help="suits stage: also every body side by side, in team colours")
+ap.add_argument("--shots", default="turn,poses,hero,faces,teams,detail", help="costumes stage: which renders")
 ap.add_argument("--keep-gear", dest="keep_gear", action="store_true",
                 help="export: keep the clothes already in MannequinData.json (they were fitted to the old bodies)")
 opt = ap.parse_args(argv)
@@ -688,7 +689,10 @@ def painted_material(name, base, mg, nrm=None):
 def paint_object(ob, S, paint, height=None, rest=None, face_part=None, save=None):
     """UV-unwrap a mesh and paint its textures from rest positions (rest: per vertex, default its own):
     paint(X, N, part) -> colour (sRGB), smoothness, metallic, height (unused; `height(X)` makes the normal map).
-    Returns the material (and writes PNGs as save_*.png if save)."""
+    Returns the material (and writes PNGs as save_*.png if save). paint may be a list (e.g. one per team colour):
+    then every one is painted over the same unwrap and normal map, the first is assigned, and the list returned."""
+    many = isinstance(paint, (list, tuple))
+    paints = list(paint) if many else [paint]
     t = time.time()
     VT, loops = blend.smart_uv(ob)
     me = ob.data
@@ -706,15 +710,17 @@ def paint_object(ob, S, paint, height=None, rest=None, face_part=None, save=None
     X = (X0[cor] * bc[..., None]).sum(1)
     N = sdf.unit((VN[cor] * bc[..., None]).sum(1))
     fp = None if face_part is None else np.asarray(face_part)[tri_f[tri]]
-    col, sm, metal, _ = paint(X, N, fp)
-    base = np.zeros((S, S, 4))
-    base[..., 3] = 1.0
-    base[cov, :3] = col
-    mg = np.zeros((S, S, 4))
-    mg[cov, 0] = metal
-    mg[cov, 3] = sm
-    base = skin.dilate(base, cov, steps=8)
-    mg = skin.dilate(mg, cov, steps=8)
+    maps = []
+    for fn in paints:
+        col, sm, metal, _ = fn(X, N, fp)
+        base = np.zeros((S, S, 4))
+        base[..., 3] = 1.0
+        base[cov, :3] = col
+        mg = np.zeros((S, S, 4))
+        mg[cov, 0] = metal
+        mg[cov, 3] = sm
+        maps.append((skin.dilate(base, cov, steps=8), skin.dilate(mg, cov, steps=8)))
+    base, mg = maps[0]
     nrm = None
     if height is not None:
         # Tangent frames per triangle (dX/du, dX/dv), the height's slope along them, as a tangent-space normal.
@@ -739,16 +745,19 @@ def paint_object(ob, S, paint, height=None, rest=None, face_part=None, save=None
         nrm[cov, :3] = 0.5 + 0.5 * nts
         nrm = skin.dilate(nrm, cov, steps=8)
     name = ob.name
-    imgs = [blend.image_from(base, f"T_{name}_Base"), blend.image_from(mg, f"T_{name}_MG", colorspace="Non-Color")]
-    if nrm is not None:
-        imgs.append(blend.image_from(nrm, f"T_{name}_Normal", colorspace="Non-Color"))
-    if save:
-        blend.save_png(base, os.path.join(OUT, f"{save}_base.png"))
-    mat = painted_material(f"M_{name}", imgs[0], imgs[1], imgs[2] if nrm is not None else None)
+    nimg = blend.image_from(nrm, f"T_{name}_Normal", colorspace="Non-Color") if nrm is not None else None
+    mats = []
+    for k, (base, mg) in enumerate(maps):
+        tag = "" if k == 0 else f"_{k}"
+        imgs = [blend.image_from(base, f"T_{name}_Base{tag}"),
+                blend.image_from(mg, f"T_{name}_MG{tag}", colorspace="Non-Color")]
+        if save and k == 0:
+            blend.save_png(base, os.path.join(OUT, f"{save}_base.png"))
+        mats.append(painted_material(f"M_{name}{tag}", imgs[0], imgs[1], nimg))
     me.materials.clear()
-    me.materials.append(mat)
-    log(f"{name}: painted {S}px, {cov.sum()} texels, in {time.time() - t:.1f} s")
-    return mat
+    me.materials.append(mats[0])
+    log(f"{name}: painted {S}px x{len(mats)}, {cov.sum()} texels, in {time.time() - t:.1f} s")
+    return mats if many else mats[0]
 
 
 def field_object(name, part):
@@ -965,6 +974,238 @@ def stage_suits():
                 ob.hide_render = True
         log(f"{sname}: rendered")
 
+
+
+# ------------------------------------------------------------------ round 2 of the style test (owner, 19 Dec 2026)
+
+PART_TEX = {"Body": 2048, "Head": 2048, "Hood": 1024, "Ruff": 1024, "Lens": 1024, "Mask": 1024}
+
+
+def build_costume(hr, bones, W, faces, st, teams, tag):
+    """One body in one round-2 outfit (mq.costumes), at rest: ([(object, weights, materials: one per team)],
+    {part key: (object, materials per expression)} for the parts whose face changes)."""
+    names = [b.name for b in bones]
+    out = []
+    faces_of = {}
+    H = suits.head_frame(hr, bones, W)
+    parts = {}
+    if st["suit"]:
+        t = time.time()
+        sst = suits.style(st["suit"])
+        b = wear.Body(suits.stand_in(hr, faces), bones, W, faces)
+        piece, _ = suits.jumpsuit(b, sst)
+        V, F, Wp = subdivide(piece.verts, piece.faces, piece.weights, names)
+        Tq, _ = geo.triangles(F)
+        Nv = geo.vertex_normals(V, Tq)
+        rest = V.copy()
+        p, amp = suits.puff(V, b, sst)
+        V = V + Nv * (amp * p + suits.pant_folds(rest, b, sst))[:, None]
+        suit = blend.make_mesh(f"Suit_{tag}", V, F)
+        log(f"{tag}: suit {len(V)} verts, {len(F)} faces in {time.time() - t:.1f} s")
+        zero = np.zeros(1, dtype=np.int64)
+        mats = paint_object(suit, opt.suit_tex, [
+            (lambda X, N, fp, tm=tm: suits.paint_suit(X, N, np.zeros(len(X), dtype=np.int64), b, sst, tm))
+            for tm in teams], height=lambda X: suits.suit_height(X, b, sst), rest=rest)
+        out.append((suit, Wp, mats))
+        mask = costumes.KnitMask(H, sst)
+        gog = costumes.SnowGoggles(H, mask, sst)
+        hood = costumes.Hood(H, st)
+        parts.update(Mask=mask, Goggles=gog, Lens=costumes.GoggleLens(gog), Hood=hood, Ruff=costumes.Ruff(hood),
+                     Cords=costumes.Cords(hood, b))
+        for side in ("Left", "Right"):
+            # The mitten's cuff goes inside the sleeve.
+            cuff = suits.limb_radius(V, b, "arm", side, sst["wrist_u"] - 0.10, sst["wrist_u"] + 0.03, pct=40) - 0.006
+            parts[f"Mitten{side[0]}"] = costumes.Mitten(bones, side, "knit", cuff)
+            ff = costumes.FootFrame(hr, bones, W, side)
+            u_top = sst["boot_top_u"]
+            kn, an = b.B[f"{side}LowerLeg"].head, b.B[f"{side}LowerLeg"].tail
+            top_z = kn[2] + (an[2] - kn[2]) * (u_top - 1.0)
+            sr = suits.limb_radius(b.P, b, "leg", side, u_top - 0.05, 1.95) + 0.010
+            er = suits.limb_radius(b.P, b, "leg", side, 1.80, 1.98) + 0.010
+            room = suits.limb_radius(V, b, "leg", side, u_top - 0.05, sst["ankle_u"] - 0.02, pct=5) - 0.006
+            if sr > room:
+                log(f"{tag} {side} boot: shaft {sr:.3f} m is wider than the trouser leg allows ({room:.3f} m)")
+            parts[f"Boot{side[0]}"] = costumes.SnowBoot(ff, min(sr, room), top_z, min(er, room))
+    else:
+        box = costumes.BodyBox(hr, bones, W, st)
+        head = costumes.HeadBox(H, st)
+        parts.update(Body=box, Head=head, Antenna=costumes.Antenna(head), Caps=costumes.Caps(box))
+        parts.update(costumes.duct_set(bones, box, head, st["boot_top_z"]))
+        for side in ("Left", "Right"):
+            parts[f"Mitt{side[0]}"] = costumes.Mitten(bones, side, "oven", 0.057)
+            parts[f"Boot{side[0]}"] = costumes.RainBoot(costumes.FootFrame(hr, bones, W, side), 0.089,
+                                                        st["boot_top_z"])
+    for key, part in parts.items():
+        t = time.time()
+        if getattr(part, "is_mesh", False):
+            Vm, Fm = part.mesh()
+            ob = blend.make_mesh(f"{key}_{tag}", Vm, Fm)
+            log(f"{key}_{tag}: {len(Fm)} faces made in {time.time() - t:.1f} s")
+        else:
+            ob = field_object(f"{key}_{tag}", part)
+        S = PART_TEX.get(key, opt.part_tex if not key[:-1] in ("Mitten", "Mitt") else 1024)
+        if opt.part_tex < 1024:
+            S = min(S, opt.part_tex)            # quick test runs
+        if hasattr(part, "expression"):
+            fns = [(lambda X, N, fp, e=e, part=part: (setattr(part, "expression", e), part.paint(X, N, teams[0]))[1])
+                   for e in costumes.EXPRESSIONS]
+            emats = paint_object(ob, S, fns, height=part.height)
+            faces_of[key] = (ob, emats)
+            mats = [emats[0]] * len(teams)
+        elif hasattr(part, "number"):
+            mats = paint_object(ob, S, [
+                (lambda X, N, fp, k=k, tm=tm, part=part: (setattr(part, "number", k + 1), part.paint(X, N, tm))[1])
+                for k, tm in enumerate(teams)], height=part.height)
+        else:
+            mats = paint_object(ob, S, [(lambda X, N, fp, tm=tm, part=part: part.paint(X, N, tm)) for tm in teams],
+                                height=part.height)
+        Vp = blend.coords(ob)
+        out.append((ob, weight_matrix(part.weights(Vp), len(Vp), names), mats))
+    if st["suit"]:
+        covered = np.isin(b.part, ["head", "hand", "foot"])
+        kept = [f for f in faces if not covered[list(f)].all()]
+        mat = blend.material(f"Under_{tag}", (0.03, 0.03, 0.035), rough=0.8)
+        under = blend.make_mesh(f"Under_{tag}", hr.P[:mh.NB], kept, [mat])
+        out.append((under, W[:mh.NB], [mat] * len(teams)))
+    return out, faces_of
+
+
+def stage_costumes():
+    """Round 2 of the style test (owner's approval, 19 Dec 2026): each outfit (--styles) on one body (the first of
+    --bodies), posed (idle, attitude, wave, cheer) in a warm studio: a turnaround, the poses, a hero shot, the faces
+    it can make, four team colours side by side, close-ups; the posed outfits saved for render_in_set.py."""
+    name = [n for n in opt.bodies.split(",") if n][0]
+    shots = set(opt.shots.split(","))
+    blend.clear_scene()
+    cam = blend.setup_stage(samples=opt.samples, look=opt.look or None, exposure=opt.exposure)
+    faces, _ = body_faces()
+    hr, bones, W = rest_body(name)
+    teams = [costumes.TEAM2[k][1] for k in range(4)]
+    for sname in [s for s in opt.styles.split(",") if s]:
+        st = costumes.style(sname)
+        tag = f"{sname}_{name}"
+        objs, faces_of = build_costume(hr, bones, W, faces, st, teams, tag)
+        posed = {}
+        for pname, poser in costumes.poses(bones, st).items():
+            group = []
+            for ob, Wo, mats in objs:
+                c = copy_object(ob, f"{pname}_{ob.name}", poser.deform(blend.coords(ob), Wo))
+                c["src"] = ob.name
+                group.append(c)
+            posed[pname] = group
+        for ob, _, _ in objs:
+            ob.hide_render = True
+        mats_of = {ob.name: mats for ob, _, mats in objs}
+
+        def shot(cells, cols, w, h, out):
+            blend.contact_sheet(cells, cols, w, h, os.path.join(OUT, out))
+
+        def heads(group):
+            keys = ("Hood_", "Ruff_", "Mask_") if st["suit"] else ("Head_", "Antenna_")
+            return [o for o in group if any(o["src"].startswith(k) for k in keys)]
+        if "turn" in shots:
+            cells = []
+            for yaw in (0, -35, -90, 180):
+                f = os.path.join(OUT, f"_t_{sname}_{yaw}.png")
+                blend.turn_shoot(cam, posed["idle"], yaw, f, 520, 800, lens=60, pitch=4.0)
+                cells.append(f)
+            shot(cells, 4, 520, 800, f"costume_{sname}_turn.jpg")
+        if "poses" in shots:
+            cells = []
+            for pname, yaw in (("attitude", -28), ("wave", -22), ("cheer", -16)):
+                f = os.path.join(OUT, f"_p_{sname}_{pname}.png")
+                blend.turn_shoot(cam, posed[pname], yaw, f, 640, 860, lens=60, pitch=5.0)
+                cells.append(f)
+            shot(cells, 3, 640, 860, f"costume_{sname}_poses.jpg")
+        if "hero" in shots:
+            f = os.path.join(OUT, f"_h_{sname}.png")
+            blend.turn_shoot(cam, posed["attitude"], -30, f, 1080, 1400, lens=75, pitch=6.0, margin=1.04)
+            shot([f], 1, 1080, 1400, f"costume_{sname}_hero.jpg")
+        if "faces" in shots:
+            cells = []
+            for k, e in enumerate(costumes.EXPRESSIONS):
+                for key, (ob, emats) in faces_of.items():
+                    for c in posed["idle"]:
+                        if c["src"] == ob.name:
+                            c.data.materials[0] = emats[k]
+                f = os.path.join(OUT, f"_f_{sname}_{e}.png")
+                blend.turn_shoot(cam, posed["idle"], -14, f, 560, 560, lens=85, pitch=3.0, margin=1.12,
+                                 frame=heads(posed["idle"]))
+                cells.append(f)
+            for key, (ob, emats) in faces_of.items():
+                for c in posed["idle"]:
+                    if c["src"] == ob.name:
+                        c.data.materials[0] = emats[0]
+            shot(cells, 4, 560, 560, f"costume_{sname}_faces.jpg")
+        # Four players: the attitude pose in each team colour, for the team shot and the Trivia set.
+        team_groups = []
+        for k in range(len(teams)):
+            group = []
+            for c in posed["attitude"]:
+                d = c.copy()
+                d.data = c.data.copy()
+                d.name = f"P{k + 1}_{c.name}"
+                bpy.context.scene.collection.objects.link(d)
+                d.data.materials[0] = mats_of[c["src"]][k]
+                d["suit_body"] = name
+                d["suit_index"] = k
+                group.append(d)
+            team_groups.append(group)
+        if "teams" in shots:
+            # Side by side with a small gap, measured on the turned meshes, so wide poses (the robot's arms, which
+            # the box keeps away from the body) never reach into a neighbour.
+            th = math.radians(10.0)
+            ext = []
+            for group in team_groups:
+                lo, hi = 1e9, -1e9
+                for d in group:
+                    co = np.empty(len(d.data.vertices) * 3, dtype=np.float32)
+                    d.data.vertices.foreach_get("co", co)
+                    co = co.reshape(-1, 3)
+                    xr = co[:, 0] * math.cos(th) - co[:, 1] * math.sin(th)
+                    lo, hi = min(lo, float(xr.min())), max(hi, float(xr.max()))
+                ext.append((lo, hi))
+            pad = 0.06
+            x = -(sum(hi - lo for lo, hi in ext) + pad * (len(ext) - 1)) / 2
+            allobs = []
+            for (lo, hi), group in zip(ext, team_groups):
+                for d in group:
+                    d.location.x = x - lo
+                x += hi - lo + pad
+                allobs += group
+            f = os.path.join(OUT, f"_g_{sname}.png")
+            blend.backlights_on_backdrop(False)
+            blend.turn_shoot(cam, allobs, -10, f, 1800, 960, lens=55, pitch=5.0, margin=1.03)
+            blend.backlights_on_backdrop(True)
+            shot([f], 1, 1800, 960, f"costume_{sname}_teams.jpg")
+            for group in team_groups:
+                for d in group:
+                    d.location.x = 0.0
+        if "detail" in shots:
+            g = posed["idle"]
+            hand = [o for o in g if o["src"].startswith(("MittenR_", "MittR_"))]
+            feet = [o for o in g if o["src"].startswith(("BootL_", "BootR_"))]
+            cells = []
+            for k, (yaw, fr, mg) in enumerate(((-60, hand, 1.5), (-30, feet, 1.15), (180, heads(g), 1.5),
+                                                (-60, heads(g), 1.2))):
+                f = os.path.join(OUT, f"_d_{sname}_{k}.png")
+                blend.turn_shoot(cam, g, yaw, f, 560, 560, lens=70, pitch=8.0 if k == 1 else 3.0, margin=mg,
+                                 frame=fr)
+                cells.append(f)
+            shot(cells, 4, 560, 560, f"costume_{sname}_detail.jpg")
+        saved = {d for group in team_groups for d in group}
+        for d in saved:
+            for slot in d.material_slots:
+                if slot.material and slot.material.node_tree:
+                    for node in slot.material.node_tree.nodes:
+                        if node.type == "TEX_IMAGE" and node.image and not node.image.packed_file:
+                            node.image.pack()
+        bpy.data.libraries.write(os.path.join(OUT, f"suit_{sname}.blend"), saved, fake_user=True)
+        for group in list(posed.values()) + team_groups:
+            for o in group:
+                o.hide_render = True
+        log(f"{sname}: rendered")
+
 {"faces": stage_faces, "hair": stage_hair, "export": stage_export, "exec": stage_exec,
- "suits": stage_suits}[opt.stage]()
+ "suits": stage_suits, "costumes": stage_costumes}[opt.stage]()
 log(f"done in {time.time() - t0:.0f} s")

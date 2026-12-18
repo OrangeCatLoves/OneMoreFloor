@@ -385,3 +385,170 @@ def smart_uv(ob, angle=66.0, margin=0.006):
     me.uv_layers.active.data.foreach_get("uv", uv)
     loops = [list(range(p.loop_start, p.loop_start + p.loop_total)) for p in me.polygons]
     return uv.reshape(-1, 2), loops
+
+
+# ------------------------------------------------------------------ the character studio (Claude Code, 19 Dec 2026)
+
+SWEEP = "Sweep"
+
+
+def setup_stage(samples=48, look="AgX - Punchy", exposure=0.0, wall=(0.030, 0.045, 0.085), floor=(0.20, 0.165, 0.14),
+                hdri="studio.exr", hdri_strength=0.30):
+    """A warm studio for character shots: a seamless sweep (the floor curving up into a back wall, its colour fading
+    from floor to wall), a warm key, a cool rim, a soft fill and a warm kicker, and one of Blender's own CC0 HDRIs
+    for reflections. The camera looks along +y; `turn_shoot` turns the characters instead of moving it."""
+    import math as _m
+    import os as _os
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE"
+    scene.eevee.taa_render_samples = samples
+    for attr, value in (("shadow_ray_count", 4), ("shadow_step_count", 16), ("shadow_resolution_scale", 1.0),
+                        ("use_raytracing", True)):
+        if hasattr(scene.eevee, attr):
+            setattr(scene.eevee, attr, value)
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.exposure = exposure
+    if look:
+        try:
+            scene.view_settings.look = look
+        except TypeError:
+            print("no look", look)
+    world = bpy.data.worlds.new("Stage")
+    scene.world = world
+    world.use_nodes = True
+    nt = world.node_tree
+    bg = nt.nodes["Background"]
+    bg.inputs["Strength"].default_value = hdri_strength
+    path = _os.path.join(bpy.utils.system_resource("DATAFILES"), "studiolights", "world", hdri) if hdri else ""
+    if path and _os.path.exists(path):
+        env = nt.nodes.new("ShaderNodeTexEnvironment")
+        env.image = bpy.data.images.load(path)
+        nt.links.new(env.outputs["Color"], bg.inputs["Color"])
+    else:
+        bg.inputs["Color"].default_value = (0.25, 0.26, 0.28, 1)
+    # The sweep: a profile in y-z (floor, a quarter circle, the wall), across x.
+    yw, R = 2.6, 1.6
+    prof = [(y, 0.0) for y in np.linspace(-9.0, yw - R, 12)]
+    for k in range(1, 17):
+        a = k / 16 * _m.pi / 2
+        prof.append((yw - R + R * _m.sin(a), R - R * _m.cos(a)))
+    prof += [(yw, z) for z in np.linspace(R + 0.5, 9.0, 6)]
+    xs = np.linspace(-12.0, 12.0, 9)
+    verts = [(x, y, z) for x in xs for (y, z) in prof]
+    n = len(prof)
+    faces = [(i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j) for i in range(len(xs) - 1)
+             for j in range(n - 1)]
+    me = bpy.data.meshes.new(SWEEP)
+    me.from_pydata(verts, [], faces)
+    for p in me.polygons:
+        p.use_smooth = True
+    sw = bpy.data.objects.new(SWEEP, me)
+    scene.collection.objects.link(sw)
+    m = bpy.data.materials.new("M_Sweep")
+    m.use_nodes = True
+    mt = m.node_tree
+    bsdf = mt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 0.85
+    tc = mt.nodes.new("ShaderNodeTexCoord")
+    sep = mt.nodes.new("ShaderNodeSeparateXYZ")
+    mt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+    ramp = mt.nodes.new("ShaderNodeValToRGB")
+    mt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+    ramp.color_ramp.elements[0].position = 0.0
+    ramp.color_ramp.elements[0].color = (*floor, 1)
+    ramp.color_ramp.elements[1].position = 1.0
+    ramp.color_ramp.elements[1].color = (*wall, 1)
+    mp = mt.nodes.new("ShaderNodeMapRange")
+    mp.inputs["From Min"].default_value = 0.0
+    mp.inputs["From Max"].default_value = 2.0
+    mt.links.new(sep.outputs["Z"], mp.inputs["Value"])
+    mt.links.new(mp.outputs["Result"], ramp.inputs["Fac"])
+    mt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
+    me.materials.append(m)
+    lights = (("Key", (-2.3, -2.9, 3.4), 1150, 1.8, (1.0, 0.87, 0.72)),
+              ("Fill", (3.2, -2.6, 1.7), 150, 4.0, (0.86, 0.92, 1.0)),
+              ("Rim", (2.4, 2.4, 3.0), 950, 1.4, (0.72, 0.84, 1.0)),
+              ("Kick", (-2.6, 2.2, 1.9), 420, 1.2, (1.0, 0.80, 0.64)))
+    for name, loc, energy, size, colour in lights:
+        lamp = bpy.data.lights.new(name, "AREA")
+        lamp.energy = energy
+        lamp.size = size
+        lamp.color = colour
+        ob = bpy.data.objects.new(name, lamp)
+        scene.collection.objects.link(ob)
+        ob.location = loc
+        ob.rotation_euler = (Vector((0, 0, 1.0)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    return cam
+
+
+def backlights_on_backdrop(on=True):
+    """Whether the stage's rim and kick lights reach the backdrop. Turn it off for wide shots: the two sit close to
+    the wall and leave bright patches on it near the frame's edges. Uses light linking (EEVEE supports it)."""
+    sweep = bpy.data.objects.get(SWEEP)
+    coll = bpy.data.collections.get("NoBacklight") or bpy.data.collections.new("NoBacklight")
+    if sweep is not None and sweep.name not in coll.objects:
+        coll.objects.link(sweep)
+        for co in coll.collection_objects:
+            co.light_linking.link_state = "EXCLUDE"
+    for name in ("Rim", "Kick"):
+        ob = bpy.data.objects.get(name)
+        if ob is not None:
+            ob.light_linking.receiver_collection = None if on else coll
+
+
+def turned_bounds(objects, yaw):
+    """The objects' bounds once each is turned by -yaw about z at its own origin."""
+    import math as _m
+    deps = bpy.context.evaluated_depsgraph_get()
+    a = _m.radians(-yaw)
+    Rz = np.array([[_m.cos(a), -_m.sin(a), 0], [_m.sin(a), _m.cos(a), 0], [0, 0, 1.0]])
+    pts = []
+    for ob in objects:
+        ev = ob.evaluated_get(deps)
+        me = ev.to_mesh()
+        co = np.empty(len(me.vertices) * 3)
+        me.vertices.foreach_get("co", co)
+        ev.to_mesh_clear()
+        loc = np.array(ob.location)
+        pts.append(co.reshape(-1, 3) @ Rz.T + loc)
+    pts = np.vstack(pts)
+    return pts.min(0), pts.max(0)
+
+
+def turn_shoot(cam, objects, yaw, path, w, h, lens=60, pitch=5.0, margin=1.06, box=None, shift=(0.0, 0.0),
+               frame=None):
+    """Render `objects` (other meshes but the sweep hidden), each turned at its origin so the camera, looking along
+    +y, sees them from `yaw` (0 = front, 90 = their left); framed to fit their turned bounds, or `box` (lo, hi of
+    the turned objects). shift: the frame's centre moved by (x, z) metres."""
+    import math as _m
+    scene = bpy.context.scene
+    scene.render.resolution_x, scene.render.resolution_y = w, h
+    keep = set(objects)
+    for ob in scene.objects:
+        if ob.type == "MESH" and ob.name != SWEEP:
+            ob.hide_render = ob not in keep
+    for ob in objects:
+        ob.rotation_euler = (0.0, 0.0, _m.radians(-yaw))
+    bpy.context.view_layer.update()
+    if box is not None:
+        lo, hi = np.asarray(box[0], float), np.asarray(box[1], float)
+    else:
+        lo, hi = turned_bounds(frame or objects, yaw)
+    across, tall, depth = hi[0] - lo[0], hi[2] - lo[2], hi[1] - lo[1]
+    cam.data.lens = lens
+    cam.data.sensor_fit = "HORIZONTAL"
+    fx = _m.atan(18.0 / lens)
+    fy = _m.atan(18.0 * h / w / lens)
+    d = max(across / 2 / _m.tan(fx), tall / 2 / _m.tan(fy)) * margin + depth / 2
+    c = (lo + hi) / 2 + np.array([shift[0], 0.0, shift[1]])
+    p = _m.radians(pitch)
+    cam.location = Vector(c) + Vector((0.0, -d * _m.cos(p), d * _m.sin(p)))
+    cam.rotation_euler = (Vector(c) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.render.filepath = path
+    scene.render.image_settings.file_format = "PNG"
+    bpy.ops.render.render(write_still=True)
+    for ob in objects:
+        ob.rotation_euler = (0.0, 0.0, 0.0)

@@ -56,6 +56,17 @@ STYLES = {
         head="balaclava", head_scale=1.12, glove="mitten", glove_fat=1.6, finger_len=0.9, boot="snowboot",
         boot_top_u=1.42,
     ),
+    # Round 2 (owner's approval, 19 Dec 2026): the puffer reworked for mq.costumes' "snowday" outfit: an oversized
+    # jacket (more ease, deeper rows), puffier trousers bunched over the boots, a zip flap down the front.
+    "snowday": dict(
+        label="Snow day",
+        wrist_u=1.84, ankle_u=1.90, neck=(0.025, 0.035, 0.050),
+        ease=dict(torso=0.046, shoulder=0.036, neck=0.040, arm=0.034, leg=0.046), belly=0.020,
+        chest_slope=0.0, sleeve_slope=-0.025, leg_slope=-0.03, rounds=10, passes=5, boot_inside=True, relax=20,
+        hull=True, seat_hull=True, pads=False, baffles=dict(torso=(0.105, 0.020), arm=(0.088, 0.016), hem=0.07),
+        arm_down=58.0, head="hood", head_scale=1.06, glove="mitten", glove_fat=1.6, finger_len=0.9, boot="snowboot",
+        boot_top_u=1.42, zip_flap=True, folds=True,
+    ),
     "mascot": dict(
         label="Mascot costume",
         wrist_u=1.86, ankle_u=1.86, neck=(0.030, 0.040, 0.050),
@@ -138,6 +149,58 @@ def suit_zones(b, cent, fu):
     z[leg & (cent[:, 0] > 0)] = "leg_L"
     z[leg & (cent[:, 0] <= 0)] = "leg_R"
     return z
+
+
+def seat_hull(st, bins=96, dz=0.008):
+    """From the crotch up to the jacket's hem, the back of each horizontal slice of the trousers takes the slice's
+    convex hull: the seat becomes one smooth curve instead of showing the cleft between the buttocks. It reaches 3 cm
+    below the crotch (the body's lowest midline point), like the seat of baggy trousers, and fades out there, so the
+    legs stay separate below it."""
+    def fn(b, cl, V):
+        V = V.copy()
+        vz = np.zeros(len(V), dtype=bool)
+        for fi, f in enumerate(cl.L.faces):
+            if cl.zone[fi] in ("body", "leg_L", "leg_R"):
+                vz[list(f)] = True
+        H = np.ptp(b.P[:, 2])
+        z_min = b.P[:, 2].min()
+        mid = (np.abs(b.P[:, 0]) < 1e-4) & (b.P[:, 2] > z_min + 0.35 * H) & (b.P[:, 2] < z_min + 0.6 * H)
+        cz = float(b.P[mid, 2].min())
+        c = np.array([0.0, b.hips[1] + 0.012])
+        z0 = b.hips[2] + st["baffles"]["hem"] if st.get("baffles") else b.hips[2] + 0.08
+        z_lo, z_hi = cz - 0.03, z0 + 0.05
+        sel = np.nonzero(vz & (V[:, 2] > z_lo - dz) & (V[:, 2] < z_hi + dz))[0]
+        Q = V[sel]
+        n = int((z_hi - z_lo) / dz) + 1
+        angs = -math.pi + (np.arange(bins) + 0.5) * (TAU / bins)
+        R = np.zeros((n, bins))
+        for k in range(n):
+            m = np.abs(Q[:, 2] - (z_lo + k * dz)) < dz
+            if m.sum() < 8:
+                continue
+            R[k] = hull_radius(convex_hull(Q[m, :2] - c), angs)
+        R = np.where(np.isfinite(R), R, 0.0)
+        for _ in range(3):
+            R = (np.roll(R, 1, 1) + 2 * R + np.roll(R, -1, 1)) / 4
+            R[1:-1] = (R[:-2] + 2 * R[1:-1] + R[2:]) / 4
+        rel = Q[:, :2] - c
+        r = np.hypot(rel[:, 0], rel[:, 1])
+        ang = np.arctan2(rel[:, 1], rel[:, 0])
+        fk = np.clip((Q[:, 2] - z_lo) / dz, 0, n - 1.001)
+        fb = (ang + math.pi) / (TAU / bins) - 0.5
+        k0, b0 = np.floor(fk).astype(int), np.floor(fb).astype(int)
+        tk, tb = fk - k0, fb - b0
+        b0m, b1m = b0 % bins, (b0 + 1) % bins
+        need = ((1 - tk) * ((1 - tb) * R[k0, b0m] + tb * R[k0, b1m])
+                + tk * ((1 - tb) * R[k0 + 1, b0m] + tb * R[k0 + 1, b1m]))
+        back = np.abs((ang - math.pi / 2 + math.pi) % TAU - math.pi)
+        w = (sstep(Q[:, 2], z_lo, z_lo + 0.03) * (1 - sstep(Q[:, 2], z_hi - 0.04, z_hi))
+             * (1 - sstep(back, math.radians(55), math.radians(75))))
+        grow = 1 + (np.maximum(need / np.maximum(r, 1e-6), 1.0) - 1) * w
+        V[sel, 0] = c[0] + rel[:, 0] * grow
+        V[sel, 1] = c[1] + rel[:, 1] * grow
+        return V
+    return fn
 
 
 def chest_peak(b):
@@ -323,6 +386,8 @@ def jumpsuit(b, st):
                             rounds=st["rounds"], passes=st.get("passes", 4), drapes=suit_drapes(st))
     cl = wear.on_reference(key, b, make)
     finals = [above_hem(wear.torso_drape(chest_peak, st["chest_slope"]), st), torso_hull(st)] if st.get("hull") else []
+    if st.get("seat_hull"):
+        finals.insert(0, seat_hull(st))
     V, pos, nrm = dress_suit(b, cl, st.get("relax", 8), finals)
     if st.get("pads") and not getattr(cl, "pads_laid", False):
         lay_pads(b, cl, V)
@@ -388,6 +453,11 @@ def quilting(X, b, st):
     amp = amp * (1 - sstep(u, st["wrist_u"] - 0.30, st["wrist_u"] - 0.20))
     amp = amp * (1 - sstep(X[:, 2], b.B["Neck"].head[2] - 0.02, b.B["Neck"].head[2] + 0.01))
     jacket = sstep(X[:, 2], hem - 0.004, hem + 0.004) * (w_arm < 0.5) + (w_arm >= 0.5)
+    if st.get("zip_flap"):
+        front = sstep(b.hips[1] - X[:, 1], 0.02, 0.06)
+        amp = amp * (1 - np.exp(-(X[:, 0] / 0.020) ** 2) * front * (1 - w_arm))
+        # The rib band at the hem: not quilted.
+        amp = amp * (1 - (1 - sstep(X[:, 2], hem + 0.036, hem + 0.046)) * (1 - w_arm))
     return dict(w_arm=w_arm, t_body=t_body, t_arm=t_arm, u=u, pt=pt, pa=pa, amp=amp * np.clip(jacket, 0, 1))
 
 
@@ -478,6 +548,8 @@ def paint_suit(X, N, part, b, st, team):
         sm = np.where(legs, 0.30, sm)
         quilted = amp > 0.004
         col = np.where(quilted[:, None], col * (0.66 + 0.34 * sstep(p, 0.0, 0.35))[:, None], col)
+    elif st["name"] == "snowday":
+        col, sm, me = paint_snowday(X, N, b, st, team)
     else:
         sm[:] = 0.08
         # Plush: a cream belly patch, a costume zip up the back.
@@ -547,7 +619,180 @@ def suit_height(X, b, st):
         h += 0.0004 * value_noise(X, 0.0025, 7) + 0.0003 * value_noise(X, 0.0011, 8)
     elif st["name"] == "puffer":
         h += stitch_height(X, b, st) + 0.00012 * value_noise(X, 0.004, 11)
+    elif st["name"] == "snowday":
+        h += snowday_height(X, b, st)
     return h
+
+
+# ------------------------------------------------------------------ the snow day suit (round 2)
+
+NAVY = np.array([0.085, 0.10, 0.19])
+
+
+def leg_coords(X, b, side):
+    """Per point: u along the side's leg chain, the axis point, and the angle round the leg (0 = front)."""
+    J = b.joints(side, "leg")
+    u = wear.chain_u(X, J)
+    _, A, _ = wear.chain_point(X, J)
+    rel = X - A
+    return u, A, np.arctan2(rel[:, 0], -rel[:, 1])
+
+
+def pant_folds(X, b, st):
+    """Snow trousers' folds (metres, out along the normal) at rest points X: rings bunched above the hems, a flare
+    over the boots, soft creases behind the knees. Wide and smooth, for the mesh; the normal map adds the creases."""
+    out = np.zeros(len(X))
+    if not st.get("folds"):
+        return out
+    hem = jacket_hem(X, b, st)
+    au = st["ankle_u"]
+    for side, sx in (("Left", 1), ("Right", -1)):
+        m = (X[:, 0] * sx > 0) & (X[:, 2] < hem - 0.04)
+        if not m.any():
+            continue
+        Q = X[m]
+        u, A, az = leg_coords(Q, b, side)
+        knee = b.B[f"{side}LowerLeg"].head
+        zone = sstep(u, au - 0.36, au - 0.26) * (1 - sstep(u, au - 0.02, au + 0.02))
+        ph = (Q[:, 2] - 0.10) / 0.056 + 0.22 * np.sin(2 * az + sx) + 0.10 * np.sin(3 * az)
+        stack = 0.0075 * (row_profile(ph, 0.16) - 0.4) * zone
+        flare = 0.005 * sstep(u, au - 0.30, au - 0.02)
+        back = sstep(-np.cos(az), -0.2, 0.6)
+        kz = (Q[:, 2] - knee[2]) / 0.052
+        crease = -0.0045 * (1 - row_profile(kz + 0.5, 0.2)) * np.exp(-((Q[:, 2] - knee[2]) / 0.07) ** 2) * back
+        out[m] = stack + flare + crease
+    return out
+
+
+def snowday_height(X, b, st):
+    h = stitch_height(X, b, st) * (X[:, 2] > jacket_hem(X, b, st) + 0.046) + 0.00012 * value_noise(X, 0.004, 11)
+    q = quilting(X, b, st)
+    hem = jacket_hem(X, b, st)
+    # The rib band at the hem.
+    rib = (X[:, 2] >= hem - 0.002) & (X[:, 2] < hem + 0.044) & (q["w_arm"] < 0.5)
+    ang = np.arctan2(X[:, 0], -(X[:, 1] - b.hips[1]))
+    h += np.where(rib, 0.0005 * np.cos(TAU * ang * 0.16 / 0.0055), 0.0)
+    # The zip and the flap's stitching.
+    front = X[:, 1] < b.hips[1] - 0.03
+    body = (q["w_arm"] < 0.5) & (X[:, 2] > hem)
+    h -= 0.0012 * np.exp(-(X[:, 0] / 0.0025) ** 2) * front * body
+    h -= 0.0004 * np.exp(-((np.abs(X[:, 0]) - 0.017) / 0.0010) ** 2) * front * body
+    # The chest pocket's zip.
+    d = pocket_distance(X, b)
+    h -= 0.0010 * np.exp(-(d / 0.0025) ** 2)
+    # Trousers: soft creases and the knee patches' stitching.
+    legs = X[:, 2] < hem - 0.01
+    for side, sx in (("Left", 1), ("Right", -1)):
+        m = legs & (X[:, 0] * sx > 0)
+        if not m.any():
+            continue
+        Q = X[m]
+        u, A, az = leg_coords(Q, b, side)
+        knee = b.B[f"{side}LowerLeg"].head
+        cz = (Q[:, 2] - knee[2]) / 0.018 + 0.6 * np.sin(2.3 * az)
+        crease = -0.0006 * np.exp(-(np.abs(cz - np.round(cz)) / 0.18) ** 2) * np.exp(-((Q[:, 2] - knee[2]) / 0.09) ** 2)
+        low = Q[:, 2] < 0.30
+        cz2 = (Q[:, 2] - 0.1) / 0.022 + 0.5 * np.sin(3 * az + sx)
+        crease += -0.0007 * np.exp(-(np.abs(cz2 - np.round(cz2)) / 0.2) ** 2) * low
+        h[m] += crease * 0.7
+    return h
+
+
+def pocket_distance(X, b):
+    """Distance from the chest pocket's slanted zip (left chest), for points on the front."""
+    a = np.array([0.070, 1.345])
+    c = np.array([0.150, 1.390])
+    p = np.stack([X[:, 0], X[:, 2]], 1)
+    ba = c - a
+    t = np.clip(((p - a) @ ba) / (ba @ ba), 0, 1)
+    d = np.linalg.norm(p - (a + t[:, None] * ba), axis=1)
+    return np.where(X[:, 1] < b.hips[1] - 0.04, d, 1.0)
+
+
+def knee_patch(Q, b, side):
+    """The knee patch's shape (< 1 inside) for points on one leg."""
+    knee = b.B[f"{side}LowerLeg"].head
+    rel = Q - knee
+    e = np.hypot(rel[:, 0] / 0.060, (rel[:, 2] + 0.01) / 0.085)
+    return np.where(rel[:, 1] < -0.02, e, 9.0)
+
+
+def patch_icon(p, team):
+    """The sleeve patch (a round badge, p in metres from its centre): a mountain with a snowcap under a sun, on
+    cream, ringed in navy. Returns (colour, coverage)."""
+    n = len(p)
+    r = np.linalg.norm(p, axis=1)
+    col = np.tile(CREAM, (n, 1))
+    cov = (r < 0.034).astype(float)
+    col = np.where((r > 0.028)[:, None], NAVY, col)
+    x, y = p[:, 0], p[:, 1]
+    mount = (y < 0.012 - 1.25 * np.abs(x + 0.002)) & (y > -0.020) & (r < 0.028)
+    cap = mount & (y > -0.004)
+    sun = np.hypot(x - 0.012, y - 0.012) < 0.0065
+    col = np.where(sun[:, None], np.array([0.99, 0.74, 0.16]), col)
+    col = np.where(mount[:, None], np.asarray(team) * 0.85, col)
+    col = np.where(cap[:, None], np.array([0.97, 0.97, 0.95]), col)
+    ground = (y <= -0.020) & (r < 0.028)
+    col = np.where(ground[:, None], np.asarray(team) * 0.6, col)
+    return col, cov
+
+
+def paint_snowday(X, N, b, st, team):
+    n = len(X)
+    team = np.asarray(team)
+    q = quilting(X, b, st)
+    p, amp = puff(X, b, st)
+    hem = jacket_hem(X, b, st)
+    col = np.tile(team, (n, 1)) * (1 + 0.025 * value_noise(X, 0.01, 12))[:, None]
+    sm = np.full(n, 0.56)
+    me = np.zeros(n)
+    quilted = amp > 0.004
+    col = np.where(quilted[:, None], col * (0.64 + 0.36 * sstep(p, 0.0, 0.35))[:, None], col)
+    body = q["w_arm"] < 0.5
+    # The hem's rib band and the collar: navy.
+    rib = (X[:, 2] >= hem - 0.002) & (X[:, 2] < hem + 0.044) & body
+    rib |= (q["w_arm"] > 0.5) & (q["u"] > st["wrist_u"] - 0.17)
+    collar = X[:, 2] > b.B["Neck"].head[2] + 0.02
+    col = np.where((rib | collar)[:, None], NAVY * 1.2, col)
+    sm = np.where(rib, 0.2, sm)
+    # The zip: navy tape, silver teeth.
+    front = X[:, 1] < b.hips[1] - 0.03
+    jacket = body & (X[:, 2] > hem - 0.002)
+    zip_ = (np.abs(X[:, 0]) < 0.0045) & front & jacket
+    teeth = zip_ & (np.abs(X[:, 0]) < 0.0022) & (np.sin(X[:, 2] / 0.0016) > 0)
+    col = np.where(zip_[:, None], NAVY, col)
+    col = np.where(teeth[:, None], np.array([0.75, 0.76, 0.78]), col)
+    me = np.where(teeth, 1.0, me)
+    sm = np.where(teeth, 0.7, sm)
+    # The chest pocket's zip and its pull.
+    d = pocket_distance(X, b)
+    pz = d < 0.0040
+    col = np.where(pz[:, None], NAVY, col)
+    tab = (np.abs(X[:, 0] - 0.152) < 0.0065) & (X[:, 2] < 1.388) & (X[:, 2] > 1.388 - 0.026) & (X[:, 1] < b.hips[1] - 0.04)
+    col = np.where(tab[:, None], CREAM, col)
+    sm = np.where(tab, 0.3, sm)
+    # The sleeve patch, on top of the left upper arm (the outside, once the arm hangs).
+    u, s_ = arm_coords(X, b)
+    J = b.joints("Left", "arm")
+    left = (X[:, 0] > 0.18) & (q["w_arm"] > 0.5)
+    if left.any():
+        Q = X[left]
+        _, A, _ = wear.chain_point(Q, J)
+        rel = Q - A
+        top = rel[:, 2] > 0.02
+        pc = np.stack([s_[left] - 0.115, rel[:, 1]], 1)
+        pcol, pcov = patch_icon(pc, team)
+        pcov = pcov * top
+        sub_ = col[left]
+        col[left] = np.where((pcov > 0.5)[:, None], pcol, sub_)
+    # Trousers: navy, darker knee patches, wet and dirty low down, a dusting of snow.
+    legs = X[:, 2] < hem - 0.002
+    col = np.where(legs[:, None], NAVY * 1.1 * (1 + 0.04 * value_noise(X, 0.008, 13))[:, None], col)
+    sm = np.where(legs, 0.34, sm)
+    wet = legs * (1 - sstep(X[:, 2], 0.16, 0.30 + 0.03 * value_noise(X, 0.05, 14)))
+    col = col * (1 - 0.26 * wet)[:, None]
+    sm = sm + (0.55 - sm) * wet
+    return np.clip(col, 0, 1), sm, me
 
 
 # ------------------------------------------------------------------ the head's frame
