@@ -25,7 +25,7 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 
 ## Log (newest first)
 
-### 2026-12-19 — Claude Code — new characters: outfit round 2, the other six (WIP)
+### 2026-12-19 — Claude Code — new characters: outfit round 2, all eight (WIP)
 - Did:
   - Owner (19 Dec), after the checkpoint: "Yes proceed with all of them" (rework the stunt suit and mascot; build the diver, bomb-disposal suit, tin knight and beekeeper).
   - New `mq/outfits.py` with the six outfits:
@@ -51,14 +51,32 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
   - All six are final.
   - Full-quality builds: the stunt rider and the mascot are done.
   - The other four were stopped by Claude Code because the laptop ran low on memory: two builds ran at once, and only about 7.6 GB of 31 GB was free even with neither running. Run full builds one at a time.
-- Files: `tools/blender/mannequins/` (build_humans.py, mq/costumes.py, mq/suits.py, new mq/outfits.py); `docs/PROJECT_CONTEXT.md`; moved 1 old entry to `HANDOFF_ARCHIVE.md`.
+  - Rendered all six at full quality on the laptop, plus the Trivia stage shots.
+  - Updated the private review page ("Outfit style test"):
+    - an outfit picker for all eight;
+    - before/after for the three reworked outfits;
+    - the stage shots per outfit;
+    - round 1 still collapsed below.
+  - `tools/homepc/blender.sh` gained `--file <scene.blend>`: it opens a scene first, for `render_in_set.py` on the PC.
+- Files: `tools/blender/mannequins/` (build_humans.py, mq/costumes.py, mq/suits.py, new mq/outfits.py); `tools/homepc/blender.sh`; `docs/PROJECT_CONTEXT.md`; moved 1 old entry to `HANDOFF_ARCHIVE.md`.
+- Checks:
+  - py_compile passes on all four files.
+  - Quick builds of every outfit and every fix, checked by eye in all poses.
+  - Full builds (64 samples) of the six and their Trivia stage shots: exit 0, no errors in the logs, checked by eye.
+  - Run full builds one Blender process at a time: two at once ran the laptop out of memory, and Claude Code stopped both.
+  - The home PC had only 1 GB of 16 GB free (the owner's Python jobs), so the owner chose the laptop.
+  - Each outfit is still about 200k triangles (preview meshes).
 - Other agent needs to know: nothing in `Assets/` changed.
-- Owner to check: nothing yet.
+- Owner to check: the review page. Pick two or three outfits for the five-body lineups.
 - Next:
-  - Full builds (64 samples), one at a time, of the diver, the bomb suit, the knight and the beekeeper.
-  - Then the Trivia stage renders of all six.
-  - Update the review page and the artifact. The local page (`Temp/review-outfits/index.html`) is already restructured as an eight-outfit picker and waits for the images.
-  - Then his shortlist.
+  - His shortlist, then the shortlist on all five bodies in the five team colours.
+  - Then his favourite into Unity:
+    - import, colour-mask textures, 20k triangles with 3 LODs;
+    - physics bones for loose parts: the diver's hose, the knight's plume and tabard, the robot's antenna, the mascot's feet;
+    - the switcher and ASSET_LOG entries.
+  - Commands (one outfit per run):
+    - `blender --background --factory-startup --python tools/blender/mannequins/build_humans.py -- --stage costumes --styles <style> --bodies Athletic --samples 64 --exposure -0.25 --out <dir>`
+    - then `blender --background art-source/trivia/Trivia_Round01.blend --python tools/blender/mannequins/render_in_set.py -- --suits <dir> --styles <style> --players 0,1,2,3 --out <dir>`
 
 ### 2026-12-19 — Claude Code — new characters: outfit round 2 checkpoint (WIP)
 - Did:
