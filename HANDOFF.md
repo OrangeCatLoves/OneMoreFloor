@@ -43,15 +43,20 @@ Claude Code and Codex never run at the same time, and neither remembers the othe
 - Checks:
   - py_compile passes on all four files.
   - Quick builds (16 samples, small textures; turnaround and poses) for all six: exit 0, no errors.
-  - Fixes made after those builds compile but aren't re-rendered yet: the bomb suit's lamp, plates, pads and boots; the mascot's feet; the knight's gauntlets, skirt and plume.
-  - The beekeeper's first renders aren't reviewed yet.
+  - Every fix since then was re-rendered in quick builds and checked by eye, in all poses:
+    - the bomb suit's lamp, plates, pads, boots and fabric;
+    - the mascot's feet and legs;
+    - the knight's gauntlets, skirt and plume;
+    - the beekeeper's veil, hat and wellies.
+  - All six are final.
+  - Full-quality builds: the stunt rider and the mascot are done.
+  - The other four were stopped by Claude Code because the laptop ran low on memory: two builds ran at once, and only about 7.6 GB of 31 GB was free even with neither running. Run full builds one at a time.
 - Files: `tools/blender/mannequins/` (build_humans.py, mq/costumes.py, mq/suits.py, new mq/outfits.py); `docs/PROJECT_CONTEXT.md`; moved 1 old entry to `HANDOFF_ARCHIVE.md`.
 - Other agent needs to know: nothing in `Assets/` changed.
 - Owner to check: nothing yet.
 - Next:
-  - Review the beekeeper.
-  - Re-test the fixes: `--styles bomb,knight,mascot,beekeeper --samples 16 --part-tex 256 --suit-tex 512 --shots turn,poses`.
-  - Full build of the six (64 samples), then the Trivia stage renders.
+  - Full builds (64 samples), one at a time, of the diver, the bomb suit, the knight and the beekeeper.
+  - Then the Trivia stage renders of all six.
   - Update the review page and the artifact. The local page (`Temp/review-outfits/index.html`) is already restructured as an eight-outfit picker and waits for the images.
   - Then his shortlist.
 

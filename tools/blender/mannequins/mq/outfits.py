@@ -3175,7 +3175,7 @@ class BeeHat(Part):
         self.H = H
         self.ax = v3(0.0, H.c[1] + 0.010, 0.0)
         self.brim_z = H.top - 0.020
-        self.crown = (v3(0.0, H.c[1] + 0.010, H.top - 0.010), np.array([0.150, 0.158, 0.118]))
+        self.crown = (v3(0.0, H.c[1] + 0.010, H.top - 0.010), np.array([0.150, 0.158, 0.152]))
         self.brim_r = 0.272
 
     def polar(self, P):
@@ -3186,9 +3186,9 @@ class BeeHat(Part):
         c, r = self.crown
         crown = smax(sd_ellipsoid(P, c, r), self.brim_z - 0.004 - P[:, 2], 0.01)
         th, rr = self.polar(P)
-        lift = 0.030 * sstep(rr, self.brim_r - 0.07, self.brim_r)
+        lift = 0.020 * sstep(rr, self.brim_r - 0.06, self.brim_r)
         brim = np.maximum(np.abs(P[:, 2] - (self.brim_z + lift)) - 0.006, rr - self.brim_r)
-        band = np.maximum(np.abs(P[:, 2] - (self.brim_z + 0.022)) - 0.018,
+        band = np.maximum(np.abs(P[:, 2] - (self.brim_z + 0.046)) - 0.020,
                           (norm((P - c) / (r + 0.006)) - 1.0) * 0.12)
         d = smin(smin(crown, brim, 0.012), band, 0.004)
         hollow = smax(sd_ellipsoid(P, c, r - 0.012), self.brim_z - 0.03 - P[:, 2], 0.004)
@@ -3196,7 +3196,7 @@ class BeeHat(Part):
 
     def bounds(self):
         r = self.brim_r + 0.04
-        return v3(-r, self.ax[1] - r, self.brim_z - 0.06), v3(r, self.ax[1] + r, self.crown[0][2] + 0.16)
+        return v3(-r, self.ax[1] - r, self.brim_z - 0.06), v3(r, self.ax[1] + r, self.crown[0][2] + 0.20)
 
     def paint(self, X, N, team):
         n = len(X)
@@ -3205,10 +3205,11 @@ class BeeHat(Part):
         weave = np.sin(X[:, 0] / 0.0022) * np.sin(X[:, 1] / 0.0022 + X[:, 2] / 0.0022)
         col = np.tile(STRAW, (n, 1)) * (0.92 + 0.08 * weave + 0.05 * fbm(X, 0.02, 801))[:, None]
         c, r = self.crown
-        band = (np.abs(X[:, 2] - (self.brim_z + 0.022)) < 0.019) & (rr < self.brim_r - 0.08)
+        band = (np.abs(X[:, 2] - (self.brim_z + 0.046)) < 0.021) & (rr < self.brim_r - 0.08)
         col = np.where(band[:, None], team * 0.85, col)
-        vent = (X[:, 2] > self.brim_z + 0.05) & (np.abs(np.sin(th * 4)) < 0.25) & \
-            (np.abs(X[:, 2] - (self.brim_z + 0.075)) < 0.016)
+        col = np.where((band & (np.abs(X[:, 2] - (self.brim_z + 0.046)) > 0.016))[:, None], HONEY * 0.85, col)
+        vent = (X[:, 2] > self.brim_z + 0.08) & (np.abs(np.sin(th * 4)) < 0.25) & \
+            (np.abs(X[:, 2] - (self.brim_z + 0.100)) < 0.016)
         col = np.where(vent[:, None], INK * 2, col)
         under = (N[:, 2] < -0.5) & (rr > 0.12)
         col = np.where(under[:, None], col * 0.75, col)
@@ -3240,11 +3241,12 @@ class Veil(Part):
         self.ax = hat.ax
         self.z_top = hat.brim_z - 0.002
         self.r_top = 0.212
+        self.r_bot = 0.160
         # The bottom: just above the suit's shoulders round the neck.
         tops = []
         for th in np.linspace(0, TAU, 16, endpoint=False):
             d = v3(math.sin(th), -math.cos(th), 0)
-            p = v3(0.0, self.ax[1], 0.0) + d * 0.168
+            p = v3(0.0, self.ax[1], 0.0) + d * (self.r_bot - 0.012)
             lo, hi = 1.2, 1.9
             for _ in range(24):
                 mid = 0.5 * (lo + hi)
@@ -3254,7 +3256,6 @@ class Veil(Part):
                     hi = mid
             tops.append(hi)
         self.z_bot = max(tops) + 0.012
-        self.r_bot = 0.176
         self.H = hat.H
 
     def polar(self, P):
@@ -3263,8 +3264,8 @@ class Veil(Part):
 
     def rad(self, th, z):
         t = np.clip((self.z_top - z) / (self.z_top - self.z_bot), 0, 1)
-        r = self.r_top + (self.r_bot - self.r_top) * t ** 1.4
-        return r + 0.007 * np.sin(9 * th + 0.6) * t + 0.004 * np.sin(5 * th) * t
+        r = self.r_top + (self.r_bot - self.r_top) * t ** 1.6
+        return r + 0.011 * np.sin(9 * th + 0.6) * t ** 0.8 + 0.006 * np.sin(5 * th) * t
 
     def field(self, P):
         th, rr = self.polar(P)
@@ -3286,13 +3287,17 @@ class Veil(Part):
         q = np.stack([th * 0.2 / g, X[:, 2] / g], 1)
         f = np.abs(q - np.round(q))
         grid = np.maximum(sstep(0.16 - f[:, 0], 0, 0.06), sstep(0.16 - f[:, 1], 0, 0.06))
-        inside = np.array([0.035, 0.035, 0.04])
-        col = mix(inside, np.array([0.22, 0.22, 0.24]), 0.55 * grid)
-        # The face behind the mesh, dimmed by it.
+        # Behind the mesh: the suit's hood in a dim team colour, rounder-looking in the middle; the folds shade it.
+        t = np.clip((self.z_top - X[:, 2]) / (self.z_top - self.z_bot), 0, 1)
+        fold = 0.5 + 0.5 * np.sin(9 * th + 0.6 + 1.2)
+        shade = (0.55 + 0.45 * np.clip(np.cos(th), 0, 1)) * (1 - 0.25 * fold * t)
+        inside = team[None] * 0.34 * shade[:, None]
+        thread = np.array([0.05, 0.05, 0.055])
+        # The face behind the mesh.
         front = np.cos(th) > 0.2
         p = np.stack([X[:, 0], X[:, 2] - (self.H.eye[2] - 0.004)], 1)
         L = face_layers(p, self.expression, 0.092, 0.0, -0.090, 1.20, 1.1)
-        face = np.tile(inside, (n, 1))
+        face = inside.copy()
         tint = np.array([0.92, 0.90, 0.85])
         face = mix(face, tint, L["white"])
         face = mix(face, INK, L["pupil"])
@@ -3301,8 +3306,8 @@ class Veil(Part):
         face = mix(face, np.array([0.02, 0.01, 0.015]), L["dark"])
         face = mix(face, PINK * 0.8, L["tongue"])
         face = mix(face, tint, L["teeth"])
-        vis = front * (1 - 0.55 * grid)
-        col = np.where(front[:, None], mix(col, face, vis * 0.95), col)
+        behind = np.where(front[:, None], face, inside)
+        col = mix(behind, thread, 0.62 * grid)
         band = X[:, 2] < self.z_bot + 0.020
         col = np.where(band[:, None], team * 0.85, col)
         top = X[:, 2] > self.z_top - 0.016
@@ -3457,7 +3462,13 @@ class Wellie(Boot2):
 
     def __init__(self, ff, shaft_r, top_z):
         super().__init__(ff, shaft_r, top_z, toe=(0.030, 0.092, 0.056), heel=(0.020, 0.064, 0.064), sole_t=0.030,
-                         straps=(), top_flare=0.012)
+                         straps=(), top_flare=0.010)
+
+    def rim_d(self, P):
+        return torus(P, self.top - self.ax * 0.004, self.ax, self.shaft_r + self.top_flare - 0.001, 0.008)
+
+    def field(self, P):
+        return smin(super().field(P), self.rim_d(P), 0.004)
 
     def paint(self, X, N, team):
         n = len(X)
@@ -3468,6 +3479,8 @@ class Wellie(Boot2):
         col = np.where((sole & (X[:, 2] > self.sole_t - 0.009))[:, None], HONEY * 0.9, col)
         sm = np.where(sole, 0.3, sm)
         col = np.where(self.opening(X, N)[:, None], INK, col)
+        rim = (self.rim_d(X) < 0.003) & ~self.opening(X, N)
+        col = np.where(rim[:, None], HONEY * 0.9, col)
         mud = (1 - sstep(X[:, 2], 0.03, 0.12)) * sstep(fbm(X, 0.02, 833), 0.35, 0.65) * ~sole
         col = mix(col, np.array([0.30, 0.24, 0.15]), 0.6 * mud)
         sm = sm - 0.4 * mud
@@ -3652,8 +3665,8 @@ SUITS = {
         label="Beekeeper",
         wrist_u=1.86, ankle_u=1.58, neck=(0.025, 0.035, 0.050),
         ease=dict(torso=0.066, shoulder=0.048, neck=0.030, arm=0.056, leg=0.062), belly=0.030,
-        chest_slope=0.0, sleeve_slope=-0.02, leg_slope=-0.01, rounds=10, passes=5, hull=True, relax=16,
-        pads=False, baffles=None, boot_top_u=1.46, belt_z=1.09,
+        chest_slope=0.0, sleeve_slope=-0.02, leg_slope=0.03, rounds=10, passes=5, hull=True, relax=16,
+        pads=False, baffles=None, boot_top_u=1.50, belt_z=1.09,
         folds=dict(cuff=(0.008, 0.36), elbow=0.008, hem=(0.008, 0.32), knee=0.008, waist=0.006),
         offset=bee_offset, paint=paint_bee, height=bee_height,
     ),
